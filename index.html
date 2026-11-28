@@ -1063,12 +1063,12 @@ function controlResumen(r){if(!r.cierre)return null;const ant=resumenesTarjeta()
   return{total:cont.reduce((s,c)=>s+(+c.monto||0),0)+cuo.reduce((s,v)=>s+v,0),n:cont.length,cuotas:cuo.length}}
 /* crea / actualiza el pago de cada resumen en Pagos (y lo marca pagado si es débito automático y ya venció) */
 async function sincronizarResumenes(){if(NO_RESU||NO_CUENTAS)return;const R=resumenesTarjeta();const msgs=[];
-  for(const r of R){if(!r.vencimiento||r.monto_ars==null)continue;const nom=`Tarjeta ${r.marca}${r.ult4?' ···'+r.ult4:''}`;
+  for(const r of R){if(!r.vencimiento||r.monto_ars==null)continue;const nom=`Tarjeta ${r.marca} Santander`,tj=`Tarjeta ${r.marca}${r.ult4?' ···'+r.ult4:''}`;
     let cu=D.cuentas.find(c=>norm(c.nombre)===norm(nom));if(!cu){cu=await ins('cuentas',{nombre:nom,categoria:'Tarjeta',espacio_id:(espsSorted().find(x=>norm(x.nombre)==='personal')||{}).id||null,medio:/autom/i.test(r.debito||'')||/total/i.test(r.debito||'')?'Débito automático':'',moneda:'ARS'});if(!cu)continue}
     const auto=/total|autom/i.test(r.debito||'')||R.some(x=>x.marca===r.marca&&/total|autom/i.test(x.debito||''));const pagado=auto&&r.vencimiento<=TODAY();
     let p=r.pago_id&&G.pago(r.pago_id);
     if(!p)p=pagosDe(cu.id).find(x=>x.vencimiento===r.vencimiento);
-    const concepto=`${nom} · resumen ${MESL[+r.vencimiento.slice(5,7)-1].toLowerCase()} ${r.vencimiento.slice(0,4)}`;
+    const concepto=`${tj} · resumen ${MESL[+r.vencimiento.slice(5,7)-1].toLowerCase()} ${r.vencimiento.slice(0,4)}`;
     const total=+r.monto_ars||0;
     if(!p){p=await ins('pagos',{cuenta_id:cu.id,concepto,categoria:'Tarjeta',monto:total,moneda:'ARS',vencimiento:r.vencimiento,espacio_id:cu.espacio_id,estado:pagado?'Pagado':'A pagar',fecha_pago:pagado?r.vencimiento:null,medio:auto?'Débito automático':'',notas:(+r.monto_usd?'Además US$ '+NF.format(r.monto_usd)+'. ':'')+(r.cierre?'Cierre '+fd(r.cierre)+'.':'')});if(!p)continue;
       for(const u of [...new Set(r.urls)].slice(0,1))await ins('documentos',{pago_id:p.id,espacio_id:p.espacio_id,nombre:'Aviso de resumen '+r.marca,url:u,categoria:'Comprobante'});
