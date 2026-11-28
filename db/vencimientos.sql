@@ -55,3 +55,47 @@ grant execute on function exportar_todo(text) to anon, authenticated;
 
 notify pgrst, 'reload schema';
 select 'ok' as resultado;
+
+-- 4) Resúmenes de tarjeta (los lee el bot de los avisos de Santander)
+create table if not exists resumenes (
+  id uuid primary key default gen_random_uuid(),
+  owner uuid not null default auth.uid() references auth.users on delete cascade,
+  msg_id text not null,
+  marca text default '', ultimos4 text default '',
+  cierre date, vencimiento date,
+  monto_ars numeric(16,2), monto_usd numeric(16,2),
+  prox_cierre date, prox_vencimiento date,
+  debito text default '',
+  fecha_mail timestamptz, url text default '',
+  pago_id uuid references pagos on delete set null,
+  creado timestamptz default now(),
+  unique (owner, msg_id, marca)
+);
+alter table resumenes enable row level security;
+drop policy if exists solo_dueno on resumenes;
+create policy solo_dueno on resumenes for all to authenticated using (owner = auth.uid()) with check (owner = auth.uid());
+revoke all on resumenes from anon;
+
+create or replace function ingest_resumenes(p_token text, p_items jsonb)
+returns int language plpgsql security definer set search_path = public as $$
+declare o uuid; n int := 0; it jsonb;
+begin
+  select owner into o from ingest_tokens where token = p_token;
+  if o is null then raise exception 'clave inválida'; end if;
+  for it in select * from jsonb_array_elements(p_items) loop
+    insert into resumenes(owner, msg_id, marca, ultimos4, cierre, vencimiento, monto_ars, monto_usd, prox_cierre, prox_vencimiento, debito, fecha_mail, url)
+    values (o, it->>'msg_id', coalesce(it->>'marca',''), coalesce(it->>'ultimos4',''),
+      nullif(it->>'cierre','')::date, nullif(it->>'vencimiento','')::date,
+      nullif(it->>'monto_ars','')::numeric, nullif(it->>'monto_usd','')::numeric,
+      nullif(it->>'prox_cierre','')::date, nullif(it->>'prox_vencimiento','')::date,
+      coalesce(it->>'debito',''), nullif(it->>'fecha_mail','')::timestamptz, coalesce(it->>'url',''))
+    on conflict (owner, msg_id, marca) do nothing;
+    if found then n := n + 1; end if;
+  end loop;
+  update ingest_tokens set ultimo_uso = now() where owner = o;
+  return n;
+end $$;
+revoke all on function ingest_resumenes(text, jsonb) from public;
+grant execute on function ingest_resumenes(text, jsonb) to anon, authenticated;
+notify pgrst, 'reload schema';
+select 'ok' as resultado;
