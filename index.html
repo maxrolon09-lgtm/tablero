@@ -509,7 +509,7 @@ V.inicio=()=>{
   const acts=D.bitacora.filter(b=>b.tipo==='usr'&&(()=>{const t=G.tema(b.tema_id);return t&&inEsp(t)})()).sort((a,b)=>a.fecha<b.fecha?1:-1).slice(0,8);
   const ac=`<div class="sec"><h2>Últimos avances</h2>${acts.length?`<div class="list">${acts.map(b=>{const t=G.tema(b.tema_id);return `<div class="li" onclick="openDr('tema','${t.id}')"><div class="t"><b>${esc(t.titulo)}</b><span>${esc(b.texto)}</span></div><span class="mu2" style="font-size:12px">${fd(b.fecha)}</span></div>`}).join('')}</div>`:'<div class="empty">Todavía no registraste avances.</div>'}</div>`;
   const empty=!D.temas.length&&!D.pagos.length&&!D.recordatorios.length?`<div class="sec"><div class="empty" style="text-align:left;line-height:1.7"><b style="color:var(--tx)">Tablero vacío, listo para usar.</b><br>Arriba elegís el espacio (Ceta, EFM, Personal o los que crees en Ajustes). Con <b>+ Nuevo</b> cargás un tema, un pago, un recordatorio o un documento.</div></div>`:'';
-  return espCards()+k+empty+inicioTarjetas()+inicioConsumos()+inicioVenc()+inicioAnalisis()+`<div class="grid2"><div>${ag}</div><div>${inicioMails()}${at}${ac}</div></div>`;
+  return alertaDebitos()+espCards()+k+empty+inicioTarjetas()+inicioConsumos()+inicioVenc()+inicioAnalisis()+`<div class="grid2"><div>${ag}</div><div>${inicioMails()}${at}${ac}</div></div>`;
 };
 function inicioAnalisis(){if(NO_CONSUMOS||!D.consumos.length||(ESP&&norm((G.esp(ESP)||{}).nombre)!=='personal'))return '';const mes=TODAY().slice(0,7);
   const P=PRESUS().map(p=>({p,g:gastoPresu(p,mes)})).sort((a,b)=>b.g/b.p.monto-a.g/a.p.monto).slice(0,4);
@@ -1070,6 +1070,11 @@ function tarjetaCard(r,compacto){const [el,ec]=estadoRes(r);const cc=cicloEnCurs
   return `<div class="kpi" style="border-top:3px solid ${r.marca==='Visa'?'#4c8dff':'#2bb7c4'};cursor:pointer" onclick="AQ.tab='tarj';go('analisis')"><div class="l">${esc(r.marca)} · último resumen</div><div class="v" style="font-size:${compacto?18:21}px">${money(r.monto_ars,'ARS')}${+r.monto_usd?`<span style="font-size:13px;font-weight:500"> + ${money(r.monto_usd,'USD')}</span>`:''}</div>
     <div class="s">vence ${fd(r.vencimiento)} · <b style="color:${ec}">${el}</b></div>
     ${cc?`<div class="s" style="margin-top:6px;padding-top:6px;border-top:1px solid var(--bd)">Próximo: cierra ${fd(cc.hasta)} · vence ${fd(cc.venc)}<br>en curso según el tablero: <b style="color:var(--tx)">${money(cc.total,'ARS')}</b> <span class="mu2">(estimado, sin cuotas anteriores al registro)</span></div>`:''}</div>`}
+function alertaDebitos(){if(NO_RESU)return '';const R=resumenesTarjeta();const L=[];
+  R.filter(r=>r.vencimiento>=TODAY()&&dias(r.vencimiento)<=7).forEach(r=>L.push({marca:r.marca,venc:r.vencimiento,txt:money(r.monto_ars,'ARS')+(+r.monto_usd?' + '+money(r.monto_usd,'USD'):''),deb:r.debito}));
+  R.filter(r=>r.prox_vencimiento&&r.prox_vencimiento>=TODAY()&&dias(r.prox_vencimiento)<=10&&!R.some(x=>x.marca===r.marca&&x.vencimiento===r.prox_vencimiento)).forEach(r=>L.push({marca:r.marca,venc:r.prox_vencimiento,txt:'monto a confirmar (todavía no llegó el resumen)',deb:r.debito}));
+  if(!L.length)return '';L.sort((a,b)=>a.venc<b.venc?-1:1);
+  return `<div class="sec" style="margin-top:0"><div style="border:1px solid var(--wa);background:rgba(224,164,58,.08);border-radius:10px;padding:12px 14px"><b style="color:var(--wa)">⚠ Débitos de tarjeta próximos</b>${L.map(x=>{const d=dias(x.venc);return `<div style="margin-top:6px;font-size:13.5px"><b>${esc(x.marca)}</b> · ${d===0?'<b style="color:var(--er)">HOY</b>':d===1?'<b style="color:var(--er)">mañana</b>':'el '+fd(x.venc)+' (en '+d+' días)'} · ${esc(x.txt)}${x.deb?' · '+esc(x.deb.toLowerCase()):''}</div>`}).join('')}<div class="mu" style="font-size:12px;margin-top:6px">Si querés pagar el mínimo, un parcial o hacer stop debit, gestionalo antes del vencimiento en Online Banking o la App Santander.</div></div></div>`}
 function inicioTarjetas(){if(NO_RESU||(ESP&&norm((G.esp(ESP)||{}).nombre)!=='personal'))return '';const U=ultimosResumenes();if(!U.length)return '';
   const tot={};U.forEach(r=>{tot.ARS=(tot.ARS||0)+(+r.monto_ars||0);if(+r.monto_usd)tot.USD=(tot.USD||0)+(+r.monto_usd)});
   return `<div class="sec"><h2>Tarjetas · último resumen <span class="mu2" style="font-weight:500;text-transform:none;letter-spacing:0;margin-left:6px">total ${fmtT(tot)}</span><span class="r"><button class="btn sm" onclick="AQ.tab='tarj';go('analisis')">Resúmenes →</button></span></h2><div class="sum">${U.map(r=>tarjetaCard(r,true)).join('')}</div></div>`}
@@ -1085,7 +1090,7 @@ function controlResumen(r){if(!r.cierre)return null;const ant=resumenesTarjeta()
 async function sincronizarResumenes(){if(NO_RESU||NO_CUENTAS)return;const R=resumenesTarjeta();const msgs=[];
   for(const r of R){if(!r.vencimiento||r.monto_ars==null)continue;const nom=`Tarjeta ${r.marca} Santander`,tj=`Tarjeta ${r.marca}${r.ult4?' ···'+r.ult4:''}`;
     let cu=D.cuentas.find(c=>norm(c.nombre)===norm(nom));if(!cu){cu=await ins('cuentas',{nombre:nom,categoria:'Tarjeta',espacio_id:(espsSorted().find(x=>norm(x.nombre)==='personal')||{}).id||null,medio:/autom/i.test(r.debito||'')||/total/i.test(r.debito||'')?'Débito automático':'',moneda:'ARS'});if(!cu)continue}
-    const auto=/total|autom/i.test(r.debito||'')||R.some(x=>x.marca===r.marca&&/total|autom/i.test(x.debito||''));const pagado=auto&&r.vencimiento<=TODAY();
+    const auto=/total|autom/i.test(r.debito||'')||R.some(x=>x.marca===r.marca&&/total|autom/i.test(x.debito||''));const pagado=auto&&r.vencimiento<TODAY();
     let p=r.pago_id&&G.pago(r.pago_id);
     if(!p)p=pagosDe(cu.id).find(x=>x.vencimiento===r.vencimiento);
     const concepto=`${tj} · resumen ${MESL[+r.vencimiento.slice(5,7)-1].toLowerCase()} ${r.vencimiento.slice(0,4)}`;
@@ -1094,7 +1099,13 @@ async function sincronizarResumenes(){if(NO_RESU||NO_CUENTAS)return;const R=resu
       for(const u of [...new Set(r.urls)].slice(0,1))await ins('documentos',{pago_id:p.id,espacio_id:p.espacio_id,nombre:'Aviso de resumen '+r.marca,url:u,categoria:'Comprobante'});
       msgs.push(`${concepto}: ${money(total,'ARS')}${pagado?' · pagado por débito automático':' · a pagar'}`)}
     else{const patch={};if(+p.monto!==total&&total)patch.monto=total;if(pagado&&p.estado!=='Pagado'){patch.estado='Pagado';patch.fecha_pago=r.vencimiento;patch.medio='Débito automático'}if(Object.keys(patch).length)await upd('pagos',p.id,patch)}
-    for(const id of r.ids){const x=D.resumenes.find(y=>y.id===id);if(x&&x.pago_id!==p.id)await upd('resumenes',id,{pago_id:p.id})}}
+    for(const id of r.ids){const x=D.resumenes.find(y=>y.id===id);if(x&&x.pago_id!==p.id)await upd('resumenes',id,{pago_id:p.id})}
+    /* recordatorios en la Agenda: decidir antes del débito y el día del débito */
+    if(r.vencimiento>=TODAY()){const mt=money(total,'ARS')+(+r.monto_usd?' + '+money(r.monto_usd,'USD'):'');const nota=`${r.debito||'Débito automático'}. Si querés pagar el mínimo, un parcial o hacer stop debit, gestionalo antes del vencimiento en Online Banking o la App Santander.`;
+      const dec=addDays(r.vencimiento,-3)<TODAY()?TODAY():addDays(r.vencimiento,-3);
+      for(const [f,t] of [[dec,`Decidir pago ${tj}: ${mt} (vence ${fd(r.vencimiento)})`],[r.vencimiento,`Hoy se debita ${tj}: ${mt}`]]){if(!D.recordatorios.some(x=>x.titulo===t))await ins('recordatorios',{titulo:t,fecha:f,notas:nota,espacio_id:cu.espacio_id||null})}}
+    /* próximo vencimiento ya conocido (monto a confirmar) */
+    if(r.prox_vencimiento&&r.prox_vencimiento>=TODAY()&&!R.some(x=>x.marca===r.marca&&x.vencimiento===r.prox_vencimiento)){const t=`Se viene el débito de Tarjeta ${r.marca} (vence ${fd(r.prox_vencimiento)}) · monto a confirmar con el resumen`;const f=addDays(r.prox_vencimiento,-7)<TODAY()?TODAY():addDays(r.prox_vencimiento,-7);if(!D.recordatorios.some(x=>x.titulo===t))await ins('recordatorios',{titulo:t,fecha:f,notas:'El resumen llega unos días antes. Revisá si vas a querer pagar el total, el mínimo o frenar el débito.',espacio_id:cu.espacio_id||null})}}
   if(msgs.length&&!$('#modal').innerHTML){render();modal(`<h3>Resúmenes de tarjeta</h3><div class="mu" style="font-size:13px;margin-bottom:10px">Se cargaron en Pagos:</div><div class="list" style="max-height:55vh;overflow:auto">${msgs.map(m=>`<div class="li" style="cursor:default"><span class="dot" style="background:var(--ac)"></span><div class="t"><span style="white-space:normal;color:var(--tx);font-size:13.5px">${esc(m)}</span></div></div>`).join('')}</div><div class="mf"><button class="btn" onclick="closeModal();AQ.tab='tarj';go('analisis')">Ver control</button><button class="btn pri" onclick="closeModal()">Entendido</button></div>`)}}
 
 /* ---------- Mails seguidos (bot) ---------- */
