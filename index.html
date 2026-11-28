@@ -295,8 +295,8 @@ tr.rw{cursor:pointer}tr.rw:hover td{background:var(--p2)}
 const SB_URL='https://sipgrhcxignspvkeqgec.supabase.co';
 const SB_KEY='sb_publishable_kSznWqJh-iaCZC5wCaHYiQ_mSbXwdF4';
 const sb=supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
-const TABLES=['espacios','proyectos','temas','pendientes','bitacora','pagos','recordatorios','documentos','cuentas','consumos','mail_eventos','mails'];
-let NO_CUENTAS=false,NO_CONSUMOS=false,NO_EVENTOS=false,NO_MAILS=false;
+const TABLES=['espacios','proyectos','temas','pendientes','bitacora','pagos','recordatorios','documentos','cuentas','consumos','mail_eventos','mails','ajustes'];
+let NO_CUENTAS=false,NO_CONSUMOS=false,NO_EVENTOS=false,NO_MAILS=false,NO_AJUSTES=false;
 
 const ESTADOS=['Pendiente','En curso','En espera','Bloqueado','Cerrado'];
 const EC={'Pendiente':'#8b93a1','En curso':'#4c8dff','En espera':'#e0a43a','Bloqueado':'#e5534b','Cerrado':'#2fb67c'};
@@ -344,6 +344,7 @@ function pill(e){const c=EC[e]||'#888';return `<span class="pill" style="color:$
 function ppill(p){const st=pagoSt(p);const c={pagado:'#2fb67c',vencido:'#e5534b',pendiente:'#e0a43a',cancelado:'#8b93a1'}[st];const l={pagado:'Pagado',vencido:'Vencido',pendiente:'A pagar',cancelado:'Cancelado'}[st];return `<span class="pill" style="color:${c};border-color:${c}55;background:${c}17">${l}</span>`}
 function prio(p){return `<span style="display:inline-flex;align-items:center;gap:6px"><span class="dot" style="background:${PC[p]||'#888'}"></span>${esc(p||'—')}</span>`}
 const ICON={
+ analisis:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>',
  mails:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>',
  inicio:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>',
  temas:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M8 9h8M8 13h8M8 17h5"/></svg>',
@@ -385,7 +386,7 @@ let D={};TABLES.forEach(t=>D[t]=[]);
 let USER=null,lastLoad=0,busyN=0;
 function busy(on){busyN+=on?1:-1;if(busyN<0)busyN=0;const b=$('#busy');b.style.width=busyN?'70%':'100%';if(!busyN)setTimeout(()=>{if(!busyN)b.style.width='0'},300);$('#saved').textContent=busyN?'Guardando…':'Guardado ✓'}
 function fail(e){console.error(e);toast('Error: '+(e&&e.message||e));}
-async function loadAll(){busy(1);try{const rs=await Promise.all(TABLES.map(t=>sb.from(t).select('*')));rs.forEach((r,i)=>{const t=TABLES[i];if(r.error){if(t==='cuentas'){D.cuentas=[];NO_CUENTAS=true;return}if(t==='consumos'){D.consumos=[];NO_CONSUMOS=true;return}if(t==='mail_eventos'){D.mail_eventos=[];NO_EVENTOS=true;return}if(t==='mails'){D.mails=[];NO_MAILS=true;return}throw r.error}if(t==='mails')NO_MAILS=false;if(t==='cuentas')NO_CUENTAS=false;if(t==='consumos')NO_CONSUMOS=false;if(t==='mail_eventos')NO_EVENTOS=false;D[t]=r.data||[]});lastLoad=Date.now()}catch(e){fail(e)}finally{busy(0)}}
+async function loadAll(){busy(1);try{const rs=await Promise.all(TABLES.map(t=>sb.from(t).select('*')));rs.forEach((r,i)=>{const t=TABLES[i];if(r.error){if(t==='cuentas'){D.cuentas=[];NO_CUENTAS=true;return}if(t==='consumos'){D.consumos=[];NO_CONSUMOS=true;return}if(t==='mail_eventos'){D.mail_eventos=[];NO_EVENTOS=true;return}if(t==='mails'){D.mails=[];NO_MAILS=true;return}if(t==='ajustes'){D.ajustes=[];NO_AJUSTES=true;return}throw r.error}if(t==='ajustes')NO_AJUSTES=false;if(t==='mails')NO_MAILS=false;if(t==='cuentas')NO_CUENTAS=false;if(t==='consumos')NO_CONSUMOS=false;if(t==='mail_eventos')NO_EVENTOS=false;D[t]=r.data||[]});lastLoad=Date.now()}catch(e){fail(e)}finally{busy(0)}}
 async function ins(t,row){if(t==='pagos'&&NO_CUENTAS)delete row.cuenta_id;busy(1);try{const{data,error}=await sb.from(t).insert(row).select().single();if(error)throw error;D[t].push(data);return data}catch(e){fail(e);return null}finally{busy(0)}}
 async function insMany(t,rows){if(!rows.length)return[];busy(1);try{const{data,error}=await sb.from(t).insert(rows).select();if(error)throw error;D[t].push(...data);return data}catch(e){fail(e);return[]}finally{busy(0)}}
 async function upd(t,id,patch){const o=D[t].find(x=>x.id===id);if(o)Object.assign(o,patch);busy(1);try{const{error}=await sb.from(t).update(patch).eq('id',id);if(error)throw error}catch(e){fail(e);await loadAll();render()}finally{busy(0)}}
@@ -418,7 +419,7 @@ let DF={cat:''};
 let RS={k:'general',p:'',c:false,b:true,sys:false,since:addDays(TODAY(),-7),mes:TODAY().slice(0,7)};
 let DR=null; // {k:'tema'|'pago'|'rec', id}
 let lastReport={html:'',name:''};
-const TITLES={mails:'Mails',consumos:'Consumos · Santander',cuentas:'Cuentas / Destinatarios',inicio:'Inicio',temas:'Temas',proyectos:'Proyectos',pagos:'Pagos',agenda:'Agenda',docs:'Documentos',informes:'Informes',ajustes:'Ajustes'};
+const TITLES={analisis:'Análisis',mails:'Mails',consumos:'Consumos · Santander',cuentas:'Cuentas / Destinatarios',inicio:'Inicio',temas:'Temas',proyectos:'Proyectos',pagos:'Pagos',agenda:'Agenda',docs:'Documentos',informes:'Informes',ajustes:'Ajustes'};
 const inEsp=x=>!ESP||x.espacio_id===ESP;
 function setEsp(id){ESP=id;localStorage.setItem('tb_esp',id);render()}
 function go(v){VIEW=v;closeMenu();render();window.scrollTo(0,0)}
@@ -441,10 +442,10 @@ function counts(){
 }
 function renderNav(){
   const c=counts();
-  const it=[['inicio','Inicio',''],['temas','Temas',c.tOpen],['proyectos','Proyectos',''],['pagos','Pagos',c.pVenc?`<span class="c alert">${c.pVenc} venc.</span>`:c.pProx||''],['cuentas','Cuentas',D.cuentas.length||''],['consumos','Consumos',''],['mails','Mails',(()=>{const n=D.mails.filter(m=>!m.leido&&!m.enviado).length;return n?`<span class="c" style="color:var(--ac);font-weight:600">${n} nuevo${n>1?'s':''}</span>`:''})()],['agenda','Agenda',c.rHoy?`<span class="c alert">${c.rHoy}</span>`:''],['docs','Documentos',''],['informes','Informes',''],['ajustes','Ajustes','']];
+  const it=[['inicio','Inicio',''],['temas','Temas',c.tOpen],['proyectos','Proyectos',''],['pagos','Pagos',c.pVenc?`<span class="c alert">${c.pVenc} venc.</span>`:c.pProx||''],['cuentas','Cuentas',D.cuentas.length||''],['consumos','Consumos',''],['analisis','Análisis',(()=>{try{const n=PRESUS().filter(p=>gastoPresu(p,TODAY().slice(0,7))>p.monto).length;return n?`<span class="c alert">${n} tope${n>1?'s':''}</span>`:''}catch(e){return ''}})()],['mails','Mails',(()=>{const n=D.mails.filter(m=>!m.leido&&!m.enviado).length;return n?`<span class="c" style="color:var(--ac);font-weight:600">${n} nuevo${n>1?'s':''}</span>`:''})()],['agenda','Agenda',c.rHoy?`<span class="c alert">${c.rHoy}</span>`:''],['docs','Documentos',''],['informes','Informes',''],['ajustes','Ajustes','']];
   $('#nav').innerHTML=it.map(([k,l,n])=>`<a class="${VIEW===k?'on':''}" onclick="go('${k}')">${ICON[k]}${l}${String(n).startsWith('<')?n:`<span class="c">${n}</span>`}</a>`).join('');
   const b=[['inicio','Inicio'],['temas','Temas'],['pagos','Pagos'],['agenda','Agenda']];
-  $('#bnav').innerHTML=b.map(([k,l])=>`<a class="${VIEW===k?'on':''}" onclick="go('${k}')">${ICON[k]}${l}</a>`).join('')+`<a class="${['cuentas','consumos','mails','proyectos','docs','informes','ajustes'].includes(VIEW)?'on':''}" onclick="moreMenu()">${ICON.mas}Más</a>`;
+  $('#bnav').innerHTML=b.map(([k,l])=>`<a class="${VIEW===k?'on':''}" onclick="go('${k}')">${ICON[k]}${l}</a>`).join('')+`<a class="${['cuentas','consumos','analisis','mails','proyectos','docs','informes','ajustes'].includes(VIEW)?'on':''}" onclick="moreMenu()">${ICON.mas}Más</a>`;
   $('#sinfo').innerHTML=esc(USER?USER.email:'');
 }
 function renderEsps(){
@@ -452,7 +453,7 @@ function renderEsps(){
   $('#espsD').innerHTML=h;$('#espsM').innerHTML=h;
   const ec=ESP?ecol(ESP):'';$('#top').style.borderBottomColor=ec||'';$('#top').style.boxShadow=ec?`inset 0 -2px 0 ${ec}`:'';
 }
-function moreMenu(){modal(`<h3>Más</h3><div class="menu">${[['cuentas','Cuentas / Destinatarios'],['consumos','Consumos · Santander'],['mails','Mails'],['proyectos','Proyectos'],['docs','Documentos'],['informes','Informes'],['ajustes','Ajustes']].map(([k,l])=>`<button class="btn full" onclick="closeModal();go('${k}')">${ICON[k].replace('<svg','<svg width="16" height="16"')} ${l}</button>`).join('')}</div>`)}
+function moreMenu(){modal(`<h3>Más</h3><div class="menu">${[['cuentas','Cuentas / Destinatarios'],['consumos','Consumos · Santander'],['analisis','Análisis · presupuesto y suscripciones'],['mails','Mails'],['proyectos','Proyectos'],['docs','Documentos'],['informes','Informes'],['ajustes','Ajustes']].map(([k,l])=>`<button class="btn full" onclick="closeModal();go('${k}')">${ICON[k].replace('<svg','<svg width="16" height="16"')} ${l}</button>`).join('')}</div>`)}
 function closeMenu(){}
 
 const V={};
@@ -506,8 +507,13 @@ V.inicio=()=>{
   const acts=D.bitacora.filter(b=>b.tipo==='usr'&&(()=>{const t=G.tema(b.tema_id);return t&&inEsp(t)})()).sort((a,b)=>a.fecha<b.fecha?1:-1).slice(0,8);
   const ac=`<div class="sec"><h2>Últimos avances</h2>${acts.length?`<div class="list">${acts.map(b=>{const t=G.tema(b.tema_id);return `<div class="li" onclick="openDr('tema','${t.id}')"><div class="t"><b>${esc(t.titulo)}</b><span>${esc(b.texto)}</span></div><span class="mu2" style="font-size:12px">${fd(b.fecha)}</span></div>`}).join('')}</div>`:'<div class="empty">Todavía no registraste avances.</div>'}</div>`;
   const empty=!D.temas.length&&!D.pagos.length&&!D.recordatorios.length?`<div class="sec"><div class="empty" style="text-align:left;line-height:1.7"><b style="color:var(--tx)">Tablero vacío, listo para usar.</b><br>Arriba elegís el espacio (Ceta, EFM, Personal o los que crees en Ajustes). Con <b>+ Nuevo</b> cargás un tema, un pago, un recordatorio o un documento.</div></div>`:'';
-  return espCards()+k+empty+inicioConsumos()+`<div class="grid2"><div>${ag}</div><div>${inicioMails()}${at}${ac}</div></div>`;
+  return espCards()+k+empty+inicioConsumos()+inicioAnalisis()+`<div class="grid2"><div>${ag}</div><div>${inicioMails()}${at}${ac}</div></div>`;
 };
+function inicioAnalisis(){if(NO_CONSUMOS||!D.consumos.length||(ESP&&norm((G.esp(ESP)||{}).nombre)!=='personal'))return '';const mes=TODAY().slice(0,7);
+  const P=PRESUS().map(p=>({p,g:gastoPresu(p,mes)})).sort((a,b)=>b.g/b.p.monto-a.g/a.p.monto).slice(0,4);
+  const S=detectarSubs().filter(s=>s.est!=='no'&&s.activa);const tm={};S.forEach(s=>tm[s.mone]=(tm[s.mone]||0)+s.monto);const up=S.filter(s=>s.var>0.02);
+  return `<div class="grid2" style="margin-top:4px"><div class="sec" style="margin-top:0"><h2>Presupuesto del mes <span class="r"><button class="btn sm" onclick="AQ.tab='presu';AQ.mes='';go('analisis')">Ver →</button></span></h2>${P.length?`<div class="list">${P.map(({p,g})=>{const r=g/p.monto;return `<div class="li" style="display:block;padding:10px 14px" onclick="AQ.tab='presu';AQ.mes='';go('analisis')"><div style="display:flex;gap:8px;align-items:baseline"><b style="flex:1;font-size:13.5px">${esc(p.nombre)}</b><span class="mu" style="font-size:12.5px"><b style="color:${semC(r)}">${Math.round(r*100)}%</b> · ${money(g,'ARS')} / ${money(p.monto,'ARS')}</span></div>${barra(r)}</div>`}).join('')}</div>`:`<div class="empty" style="text-align:left">Sin topes cargados. <a href="#" onclick="AQ.tab='presu';go('analisis');setTimeout(sugerirPresus,60);return false" style="color:var(--ac)">Sugerir topes según mis últimos meses</a></div>`}</div>
+  <div class="sec" style="margin-top:0"><h2>Suscripciones <span class="r"><button class="btn sm" onclick="AQ.tab='subs';go('analisis')">Ver →</button></span></h2><div class="list"><div class="li" onclick="AQ.tab='subs';go('analisis')"><div class="t"><b>${S.length} activa${S.length===1?'':'s'}</b><span>${up.length?`<b style="color:var(--er)">${up.length} subieron:</b> `+up.slice(0,3).map(s=>esc(s.nombre)).join(', '):'sin aumentos'}</span></div><span class="amt" style="text-align:right;line-height:1.25">${fmtT(tm)}<br><small class="mu" style="font-size:11px;font-weight:400">por mes</small></span></div>${S.slice(0,3).map(s=>`<div class="li" onclick="AQ.tab='subs';go('analisis')"><div class="t"><b style="font-weight:500">${esc(s.nombre)}</b><span>próximo ~${fd(s.prox)}</span></div><span class="amt">${money(s.monto,s.mone)}</span></div>`).join('')}</div></div></div>`}
 function inicioConsumos(){if(NO_CONSUMOS||!D.consumos.length||(ESP&&norm((G.esp(ESP)||{}).nombre)!=='personal'))return '';
   const mes=TODAY().slice(0,7),mt=MESL[+mes.slice(5)-1].toLowerCase();const scope=D.consumos.filter(c=>c.tipo==='credito'||c.tipo==='debito');
   const trf=D.consumos.filter(c=>c.tipo==='transferencia'&&!isRech(c)&&(c.fecha||'').startsWith(mes));
@@ -829,6 +835,108 @@ function exportConsumosCSV(){const rows=[['Fecha','Hora','Tipo','Tarjeta / cuent
 async function lectorClave(regen){const{data,error}=await sb.rpc('get_ingest_token',{regenerar:!!regen});if(error){fail(error);return}
   modal(`<h3>Clave del bot de mails</h3><div class="mu" style="font-size:13px;line-height:1.5;margin-bottom:10px">Copiala y pegala en el Apps Script de tu Gmail, en <b>Propiedades del script</b>, con el nombre <b>TOKEN</b>. Solo sirve para que el bot cargue consumos en el tablero; no da acceso a nada más.</div><div style="display:flex;gap:6px"><input id="lk" readonly value="${esc(data)}" style="flex:1;font-family:monospace;font-size:12px"><button class="btn" onclick="copyTxt($('#lk').value)">Copiar</button></div><div class="mf"><button class="btn danger" style="margin-right:auto" onclick="confirmBox('Si generás una clave nueva, la anterior deja de funcionar y tenés que actualizarla en el Apps Script. ¿Seguir?','Generar nueva',()=>lectorClave(true))">Generar nueva</button><button class="btn" onclick="closeModal()">Cerrar</button></div>`)}
 async function lectorInfo(){try{const{data}=await sb.rpc('lector_estado');const e=$('#lectorEst');if(e)e.innerHTML=data?`Última lectura: <b style="color:var(--tx)">${fdt(data)}</b>`:'Todavía no se conectó ningún lector.'}catch(e){}}
+
+/* ---------- Ajustes (tabla ajustes; si no existe, queda en este navegador) ---------- */
+function AJ(k,def){const r=(D.ajustes||[]).find(x=>x.clave===k);if(r)return r.valor??def;if(NO_AJUSTES){try{const v=localStorage.getItem('aj_'+k);if(v)return JSON.parse(v)}catch(e){}}return def}
+async function setAJ(k,v){if(NO_AJUSTES){try{localStorage.setItem('aj_'+k,JSON.stringify(v))}catch(e){}return}const r=D.ajustes.find(x=>x.clave===k);if(r)await upd('ajustes',r.id,{valor:v,actualizado:new Date().toISOString()});else await ins('ajustes',{clave:k,valor:v})}
+
+/* ---------- Análisis: presupuesto · tendencia · suscripciones ---------- */
+let AQ={tab:'presu',mes:'',verNo:false};
+const poolGasto=()=>D.consumos.filter(c=>c.tipo!=='compra');
+/* gasto real del mes (cuota del mes en compras en cuotas) */
+function flujoItems(mes,pool){pool=pool||poolGasto();return [...pool.filter(c=>!isRech(c)&&!enCuotas(c)&&(c.fecha||'').startsWith(mes)).map(c=>({c,v:+c.monto||0})),...cuotasDelMes(mes,pool).map(q=>({c:q.c,v:q.monto}))]}
+const grupoDe=c=>c.categoria||(c.cuenta_id&&G.cuenta(c.cuenta_id)?G.cuenta(c.cuenta_id).nombre:'')||c.comercio||'(sin comercio)';
+/* presupuestos: [{id,nombre,tipo:'total'|'cat'|'com',valor,monto}] */
+const PRESUS=()=>AJ('presupuestos',[]);
+function matchPresu(p,c){if(p.tipo==='total')return c.tipo==='credito'||c.tipo==='debito';if(p.tipo==='cat')return norm(c.categoria)===norm(p.valor);const h=norm((c.comercio||'')+' '+(c.comercio_detalle||''));return norm(p.valor).split(',').map(x=>x.trim()).filter(Boolean).some(x=>h.includes(x))}
+function gastoPresu(p,mes){return flujoItems(mes).filter(x=>(x.c.moneda||'ARS')==='ARS'&&matchPresu(p,x.c)).reduce((s,x)=>s+x.v,0)}
+const semC=r=>r>1?'var(--er)':r>=.8?'var(--wa)':'var(--ok)';
+function barra(r){const w=Math.min(100,r*100);return `<div style="height:8px;border-radius:5px;background:var(--bd);overflow:hidden;margin-top:7px"><div style="width:${w}%;height:100%;background:${semC(r)}"></div></div>`}
+function mesesAtras(mes,n){const o=[];for(let i=n-1;i>=0;i--)o.push(addMonths(mes+'-15',-i).slice(0,7));return o}
+const mesLbl=m=>MESL[+m.slice(5)-1].slice(0,3)+' '+m.slice(2,4);
+
+V.analisis=()=>{
+  if(NO_CONSUMOS)return `<div class="empty">Todavía no hay consumos.</div>`;
+  const hoy=TODAY().slice(0,7);if(!AQ.mes)AQ.mes=hoy;
+  const meses=[...new Set([hoy,...D.consumos.map(c=>(c.fecha||'').slice(0,7)).filter(Boolean)])].sort().reverse();
+  const tabs=`<div class="filters"><div class="seg">${[['presu','Presupuesto'],['tend','Tendencia'],['subs','Suscripciones']].map(([k,l])=>`<button class="${AQ.tab===k?'on':''}" onclick="AQ.tab='${k}';render()">${l}</button>`).join('')}</div>${AQ.tab!=='subs'?`<select onchange="AQ.mes=this.value;render()">${meses.map(m=>`<option value="${m}" ${AQ.mes===m?'selected':''}>${MESL[+m.slice(5)-1]} ${m.slice(0,4)}</option>`).join('')}</select>`:''}<div class="sp"></div>${NO_AJUSTES?`<span class="mu2" style="font-size:12px" title="Falta crear la tabla 'ajustes' en la base">Guardado solo en este dispositivo</span>`:''}</div>`;
+  return tabs+(AQ.tab==='presu'?vPresu():AQ.tab==='tend'?vTend():vSubs());
+};
+
+function vPresu(){const mes=AQ.mes,mt=MESL[+mes.slice(5)-1].toLowerCase();const P=PRESUS();
+  const hoy=TODAY(),enCurso=mes===hoy.slice(0,7);const dim=new Date(+mes.slice(0,4),+mes.slice(5),0).getDate();const avance=enCurso?(+hoy.slice(8,10))/dim:1;
+  if(!P.length)return `<div class="empty" style="text-align:left;line-height:1.7"><b style="color:var(--tx)">Todavía no tenés topes cargados.</b><br>Un tope mensual puede ser el total de tarjetas y débito, una categoría o uno o varios comercios (ej. Rappi, Cabify). Se mide con lo que pagás en el mes: contado + la cuota del mes.<div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri" onclick="sugerirPresus()">Sugerir topes según mis últimos 3 meses</button><button class="btn" onclick="editPresu()">+ Tope manual</button></div></div>`;
+  const rows=P.map(p=>{const g=gastoPresu(p,mes),r=+p.monto?g/p.monto:0;const proy=enCurso&&avance>0.05?g/avance:g;
+    return `<div class="li" onclick="editPresu('${p.id}')" style="display:block;padding:12px 14px"><div style="display:flex;align-items:baseline;gap:10px"><b style="flex:1">${esc(p.nombre)}</b><span class="amt">${money(g,'ARS')} <span class="mu" style="font-weight:400">/ ${money(p.monto,'ARS')}</span></span></div>${barra(r)}
+      <div class="mu" style="font-size:12px;margin-top:6px;display:flex;gap:10px;flex-wrap:wrap"><span style="color:${semC(r)};font-weight:600">${Math.round(r*100)}%</span><span>${g>p.monto?'Excedido por '+money(g-p.monto,'ARS'):'Disponible '+money(p.monto-g,'ARS')}</span>${enCurso&&r<=1&&proy>p.monto*1.02?`<span style="color:var(--wa)">a este ritmo cerrás en ${money(proy,'ARS')}</span>`:''}<span class="mu2">${p.tipo==='total'?'Tarjetas + débito':p.tipo==='cat'?'Categoría':'Comercios: '+esc(p.valor)}</span></div></div>`}).join('');
+  const tot=P.filter(p=>p.tipo!=='total');const sumT=tot.reduce((s,p)=>s+(+p.monto||0),0),sumG=tot.reduce((s,p)=>s+gastoPresu(p,mes),0);
+  const exc=P.filter(p=>gastoPresu(p,mes)>p.monto).length,cerca=P.filter(p=>{const r=gastoPresu(p,mes)/p.monto;return r>=.8&&r<=1}).length;
+  return `<div class="sum"><div class="kpi"><div class="l">Topes de ${mt}</div><div class="v" style="font-size:20px">${P.length}</div><div class="s">${exc?`<b style="color:var(--er)">${exc} excedido${exc>1?'s':''}</b>`:'ninguno excedido'}${cerca?` · <b style="color:var(--wa)">${cerca} cerca del tope</b>`:''}</div></div>${tot.length?`<div class="kpi"><div class="l">Gastado en topes por rubro</div><div class="v" style="font-size:18px">${money(sumG,'ARS')}</div><div class="s">de ${money(sumT,'ARS')} presupuestado</div></div>`:''}${enCurso?`<div class="kpi"><div class="l">Avance del mes</div><div class="v" style="font-size:20px">${Math.round(avance*100)}%</div><div class="s">día ${+hoy.slice(8,10)} de ${dim}</div></div>`:''}</div>
+  <div class="sec" style="margin-top:0"><h2>Topes mensuales <span class="r"><button class="btn sm" onclick="sugerirPresus()">Sugerir</button><button class="btn sm" onclick="editPresu()">+ Tope</button></span></h2><div class="list">${rows}</div><div class="mu2" style="font-size:12px;margin-top:8px">Solo pesos. Se cuenta lo que pagás en el mes: contado + la cuota del mes de cada compra en cuotas. Los rechazados no suman.</div></div>`}
+function editPresu(id){const P=PRESUS();const p=P.find(x=>x.id===id)||{tipo:'com',nombre:'',valor:'',monto:''};
+  const cats=[...new Set(D.consumos.map(c=>c.categoria).filter(Boolean))].sort();
+  modal(`<h3>${id?'Editar tope':'Nuevo tope mensual'}</h3>
+  <div class="f"><label>Qué mide</label><select id="ptp" onchange="$('#pvw').style.display=this.value==='total'?'none':'';$('#pvl').textContent=this.value==='cat'?'Categoría':'Comercios (separados por coma)'"><option value="total" ${p.tipo==='total'?'selected':''}>Total tarjetas + débito</option><option value="cat" ${p.tipo==='cat'?'selected':''}>Una categoría</option><option value="com" ${p.tipo==='com'?'selected':''}>Uno o varios comercios</option></select></div>
+  <div class="f" id="pvw" style="${p.tipo==='total'?'display:none':''}"><label id="pvl">${p.tipo==='cat'?'Categoría':'Comercios (separados por coma)'}</label><input id="pva" list="pcats" value="${esc(p.valor)}" placeholder="Ej. Rappi, PedidosYa"><datalist id="pcats">${cats.map(x=>`<option value="${esc(x)}">`).join('')}</datalist></div>
+  <div class="fg"><div class="f"><label>Nombre</label><input id="pno" value="${esc(p.nombre)}" placeholder="Ej. Delivery"></div><div class="f"><label>Tope por mes ($)</label><input id="pmo" inputmode="decimal" value="${p.monto?NF.format(+p.monto):''}"></div></div>
+  <div class="mf">${id?`<button class="btn danger" style="margin-right:auto" onclick="savePresus(PRESUS().filter(x=>x.id!=='${id}'))">Eliminar</button>`:''}<button class="btn" onclick="closeModal()">Cancelar</button><button class="btn pri" onclick="guardarPresu('${id||''}')">Guardar</button></div>`)}
+async function guardarPresu(id){const tp=$('#ptp').value,va=$('#pva').value.trim(),mo=parseMonto($('#pmo').value);if(!mo){$('#pmo').focus();return}if(tp!=='total'&&!va){$('#pva').focus();return}
+  const nb=$('#pno').value.trim()||(tp==='total'?'Total tarjetas + débito':va);const P=PRESUS().slice();const row={id:id||('p'+Date.now().toString(36)),tipo:tp,valor:tp==='total'?'':va,nombre:nb,monto:mo};
+  const i=P.findIndex(x=>x.id===id);if(i>=0)P[i]=row;else P.push(row);await savePresus(P)}
+async function savePresus(P){await setAJ('presupuestos',P);closeModal();render()}
+function sugerirPresus(){const hoy=TODAY().slice(0,7);const ms=mesesAtras(hoy,4).slice(0,3);const g={};
+  ms.forEach(m=>flujoItems(m).filter(x=>(x.c.moneda||'ARS')==='ARS'&&(x.c.tipo==='credito'||x.c.tipo==='debito')).forEach(x=>{const k=x.c.categoria?'cat|'+x.c.categoria:'com|'+(x.c.comercio||'').trim();(g[k]=g[k]||0);g[k]+=x.v}));
+  const tot=ms.map(m=>flujoItems(m).filter(x=>(x.c.moneda||'ARS')==='ARS'&&(x.c.tipo==='credito'||x.c.tipo==='debito')).reduce((s,x)=>s+x.v,0));const prom=tot.reduce((a,b)=>a+b,0)/ms.length;
+  const red=v=>Math.ceil(v/10000)*10000;const ex=PRESUS();
+  const sug=[{tipo:'total',valor:'',nombre:'Total tarjetas + débito',monto:red(prom)},...Object.keys(g).sort((a,b)=>g[b]-g[a]).slice(0,7).map(k=>{const[t,v]=k.split('|');return{tipo:t,valor:v,nombre:v,monto:red(g[k]/ms.length*1.05)}})].filter(s=>s.monto>0&&!ex.some(e=>e.tipo===s.tipo&&norm(e.valor)===norm(s.valor)));
+  window._sug=sug;
+  modal(`<h3>Topes sugeridos</h3><div class="mu" style="font-size:13px;margin-bottom:10px">Promedio de lo que pagaste por mes en ${ms.map(mesLbl).join(', ')} (+5%), redondeado. Ajustá el monto o destildá lo que no quieras.</div>
+  <div class="list" style="max-height:55vh;overflow:auto">${sug.map((s,i)=>`<div class="li" style="cursor:default"><input type="checkbox" id="sg${i}" checked><div class="t"><b>${esc(s.nombre)}</b><span>${s.tipo==='total'?'Tarjetas + débito':s.tipo==='cat'?'Categoría':'Comercio'}</span></div><input id="sm${i}" inputmode="decimal" value="${NF.format(s.monto)}" style="width:130px;text-align:right"></div>`).join('')||'<div class="empty">No hay datos suficientes.</div>'}</div>
+  <div class="mf"><button class="btn" onclick="closeModal()">Cancelar</button><button class="btn pri" onclick="aplicarSug()">Crear topes</button></div>`)}
+async function aplicarSug(){const P=PRESUS().slice();window._sug.forEach((s,i)=>{if($('#sg'+i).checked){const m=parseMonto($('#sm'+i).value);if(m)P.push({...s,monto:m,id:'p'+Date.now().toString(36)+i})}});await savePresus(P)}
+
+function vTend(){const ms=mesesAtras(AQ.mes,6);
+  const dat=ms.map(m=>{const it=flujoItems(m).filter(x=>(x.c.moneda||'ARS')==='ARS');const tj=it.filter(x=>x.c.tipo==='credito'||x.c.tipo==='debito');
+    return{m,flujo:tj.reduce((s,x)=>s+x.v,0),compras:D.consumos.filter(c=>!isRech(c)&&(c.tipo==='credito'||c.tipo==='debito')&&(c.moneda||'ARS')==='ARS'&&(c.fecha||'').startsWith(m)).reduce((s,c)=>s+(+c.monto||0),0),trf:it.filter(x=>x.c.tipo==='transferencia').reduce((s,x)=>s+x.v,0),deuda:(saldoCuotas(m,poolGasto()).ARS||0),it:tj}});
+  const mx=Math.max(1,...dat.map(d=>Math.max(d.flujo,d.compras,d.deuda)));const W=640,H=230,pl=8,pb=26,bw=(W-pl*2)/ms.length;const y=v=>H-pb-(v/mx)*(H-pb-14);
+  const short=v=>v>=1e6?(v/1e6).toFixed(1).replace('.',',')+' M':Math.round(v/1e3)+' k';
+  const svg=`<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block">${[.25,.5,.75,1].map(f=>`<line x1="0" x2="${W}" y1="${y(mx*f)}" y2="${y(mx*f)}" stroke="var(--bd)" stroke-dasharray="3 4"/>`).join('')}
+    ${dat.map((d,i)=>{const x=pl+i*bw;return `<rect x="${x+bw*.16}" y="${y(d.compras)}" width="${bw*.3}" height="${H-pb-y(d.compras)}" rx="3" fill="#4c8dff" opacity=".35"><title>Compras ${mesLbl(d.m)}: ${money(d.compras,'ARS')}</title></rect><rect x="${x+bw*.5}" y="${y(d.flujo)}" width="${bw*.3}" height="${H-pb-y(d.flujo)}" rx="3" fill="#3fb950"><title>Flujo ${mesLbl(d.m)}: ${money(d.flujo,'ARS')}</title></rect><text x="${x+bw*.65}" y="${y(d.flujo)-5}" text-anchor="middle" font-size="11" fill="var(--mu)">${short(d.flujo)}</text><text x="${x+bw/2}" y="${H-8}" text-anchor="middle" font-size="12" fill="${d.m===AQ.mes?'var(--tx)':'var(--mu)'}" font-weight="${d.m===AQ.mes?600:400}">${mesLbl(d.m)}</text>`}).join('')}
+    <polyline points="${dat.map((d,i)=>`${pl+i*bw+bw/2},${y(d.deuda)}`).join(' ')}" fill="none" stroke="#e0a43a" stroke-width="2.5"/>${dat.map((d,i)=>`<circle cx="${pl+i*bw+bw/2}" cy="${y(d.deuda)}" r="3.5" fill="#e0a43a"><title>Deuda en cuotas a futuro al cierre de ${mesLbl(d.m)}: ${money(d.deuda,'ARS')}</title></circle>`).join('')}</svg>`;
+  const lg=(c,t,dash)=>`<span style="display:inline-flex;align-items:center;gap:6px;margin-right:14px"><span style="width:12px;height:${dash?3:10}px;border-radius:2px;background:${c}"></span>${t}</span>`;
+  const cur=dat[dat.length-1],prev=dat[dat.length-2];const prom3=dat.slice(-4,-1).reduce((s,d)=>s+d.flujo,0)/3;
+  const delta=(a,b)=>!b?'':`<span style="color:${a>b?'var(--er)':'var(--ok)'}">${a>b?'▲':'▼'} ${Math.abs(Math.round((a/b-1)*100))}%</span>`;
+  const g={};dat.forEach((d,i)=>d.it.forEach(x=>{const k=grupoDe(x.c);(g[k]=g[k]||Array(ms.length).fill(0))[i]+=x.v}));
+  const top=Object.keys(g).sort((a,b)=>g[b].reduce((s,v)=>s+v,0)-g[a].reduce((s,v)=>s+v,0)).slice(0,10);
+  const cell=(v,ref)=>`<td class="r" style="white-space:nowrap;${ref&&v>ref*1.25?'color:var(--er)':''}">${v?money(v,'ARS').replace('$ ',''):'<span class="mu2">—</span>'}</td>`;
+  return `<div class="sum"><div class="kpi" style="border-top:3px solid var(--ok)"><div class="l">Flujo de ${MESL[+AQ.mes.slice(5)-1].toLowerCase()}</div><div class="v" style="font-size:19px">${money(cur.flujo,'ARS')}</div><div class="s">vs mes anterior ${delta(cur.flujo,prev.flujo)} · vs promedio 3 meses ${delta(cur.flujo,prom3)}</div></div><div class="kpi"><div class="l">Compras del mes (total)</div><div class="v" style="font-size:18px">${money(cur.compras,'ARS')}</div><div class="s">vs mes anterior ${delta(cur.compras,prev.compras)}</div></div><div class="kpi" style="border-top:3px solid var(--wa)"><div class="l">Deuda en cuotas a futuro</div><div class="v" style="font-size:18px">${money(cur.deuda,'ARS')}</div><div class="s">vs mes anterior ${delta(cur.deuda,prev.deuda)}</div></div><div class="kpi"><div class="l">Transferencias</div><div class="v" style="font-size:18px">${money(cur.trf,'ARS')}</div><div class="s">aparte, no suman al flujo</div></div></div>
+  <div class="sec" style="margin-top:0"><h2>Últimos 6 meses · tarjetas y débito (pesos)</h2><div class="pc" style="background:var(--p1,var(--p2));border:1px solid var(--bd);border-radius:10px;padding:14px">${svg}<div class="mu" style="font-size:12px;margin-top:8px">${lg('#3fb950','Flujo (lo que pagás en el mes)')}${lg('#4c8dff99','Compras (valor total)')}${lg('#e0a43a','Deuda en cuotas a futuro',1)}</div></div></div>
+  <div class="sec"><h2>En qué se va · por categoría o comercio</h2><div style="overflow:auto;border:1px solid var(--bd);border-radius:10px"><table class="tbl" style="width:100%;border-collapse:collapse;font-size:13px"><thead><tr><th style="text-align:left;padding:9px 12px">Rubro</th>${ms.map(m=>`<th class="r" style="padding:9px 10px;${m===AQ.mes?'color:var(--tx)':''}">${mesLbl(m)}</th>`).join('')}<th class="r" style="padding:9px 12px">Prom.</th></tr></thead><tbody>${top.map(k=>{const a=g[k];const pr=a.slice(0,-1).reduce((s,v)=>s+v,0)/(ms.length-1);return `<tr style="border-top:1px solid var(--bd)"><td style="padding:8px 12px;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(k)}</td>${a.map((v,i)=>cell(v,i===a.length-1?pr:0)).join('')}<td class="r mu" style="padding:8px 12px;white-space:nowrap">${money(a.reduce((s,v)=>s+v,0)/ms.length,'ARS').replace('$ ','')}</td></tr>`}).join('')}</tbody></table></div><div class="mu2" style="font-size:12px;margin-top:6px">En rojo: el mes elegido supera en más de 25% el promedio de los meses anteriores. Categorizá comercios desde Consumos para agruparlos mejor.</div></div>`}
+
+/* ---------- Suscripciones ---------- */
+const SUB_RX=/netflix|disney|spotify|paramount|hbo|\bmax\b|youtube|google ?(one|storage|play)|apple|icloud|anthropic|claude|openai|chatgpt|amazon|prime ?video|star ?\+|crunchyroll|deezer|tidal|adobe|microsoft|office|xbox|playstation|nintendo|steam|canva|notion|dropbox|github|linkedin|megatlon|sportclub|smart ?fit|gym|telecentro|directv|flow\b|personal flow|movistar|claro|cursor|midjourney|duolingo|patreon|twitch|mubi|vix|dazn|espn|f1 ?tv|nba|crunchy/i;
+const subKey=c=>norm(c.comercio||'').replace(/^(merpago|mercadopago|dlo|dlocal|paypal|pp)\s*\*?\s*/,'').replace(/[^a-z+ ]/g,' ').replace(/\s+/g,' ').trim().split(' ').slice(0,2).join(' ');
+function detectarSubs(){const conf=AJ('suscripciones',{});const g={};
+  D.consumos.filter(c=>(c.tipo==='credito'||c.tipo==='debito')&&!enCuotas(c)&&!isRech(c)&&c.fecha&&+c.monto).forEach(c=>{const k=subKey(c);if(k.length<3)return;(g[k]=g[k]||[]).push(c)});
+  const hoy=TODAY();return Object.keys(g).map(k=>{const L=g[k].sort((a,b)=>a.fecha<b.fecha?-1:1);const porMes={};L.forEach(c=>{const m=c.fecha.slice(0,7);porMes[m]=(porMes[m]||0)+1});
+    const nM=Object.keys(porMes).length,maxM=Math.max(...Object.values(porMes));const mon=L.map(c=>+c.monto);const ratio=Math.max(...mon)/Math.min(...mon);
+    const conocida=SUB_RX.test(k)||L.some(c=>SUB_RX.test(c.comercio||''));const auto=(nM>=3&&maxM<=1&&ratio<=1.3)||(conocida&&maxM<=3);
+    const est=conf[k]||(auto?'auto':'');if(!est)return null;
+    const ult=L[L.length-1],mone=ult.moneda||'ARS';const ante=[...L].reverse().find(c=>(c.moneda||'ARS')===mone&&Math.abs(+c.monto/+ult.monto-1)>0.02&&c.fecha>=addMonths(ult.fecha,-12))||null;let desde=ult.fecha;if(ante){const i=L.indexOf(ante);desde=(L.slice(i+1).find(c=>(c.moneda||'ARS')===mone)||ult).fecha}
+    const dias=Math.round((new Date(hoy)-new Date(ult.fecha))/864e5);const prox=addMonths(ult.fecha,1);
+    return{k,est,L,ult,ante,desde,mone,nombre:ult.comercio,monto:+ult.monto,var:ante?+ult.monto/+ante.monto-1:0,activa:dias<=45,dias,prox,meses:nM,tarj:tarjKey(ult)}}).filter(Boolean).sort((a,b)=>(b.activa-a.activa)||(b.monto-a.monto))}
+function vSubs(){const S=detectarSubs();const vis=S.filter(s=>s.est!=='no'||AQ.verNo);const act=S.filter(s=>s.est!=='no'&&s.activa);
+  const tm={};act.forEach(s=>tm[s.mone]=(tm[s.mone]||0)+s.monto);const ta={};Object.keys(tm).forEach(k=>ta[k]=tm[k]*12);
+  const sub=S.filter(s=>s.est!=='no'&&s.activa&&s.var>0.02);const nNo=S.filter(s=>s.est==='no').length;
+  const row=s=>`<div class="li" style="cursor:default;${s.est==='no'?'opacity:.5':''}"><div class="t"><b>${esc(s.nombre)}</b><span>${esc(s.tarj)} · último ${fd(s.ult.fecha)} · ${s.meses} mes${s.meses>1?'es':''} con cargos${s.activa?' · próximo ~'+fd(s.prox):` · <span style="color:var(--wa)">sin cargos hace ${s.dias} días: ¿dada de baja?</span>`}${s.var>0.02?` · <b style="color:var(--er)">subió ${Math.round(s.var*100)}% en ${mesLbl(s.desde.slice(0,7)).toLowerCase()} (antes ${money(s.ante.monto,s.mone)})</b>`:s.var<-0.02?` · <span style="color:var(--ok)">bajó ${Math.round(-s.var*100)}% en ${mesLbl(s.desde.slice(0,7)).toLowerCase()}</span>`:''}</span></div>
+    <span class="amt" style="text-align:right;line-height:1.25">${money(s.monto,s.mone)}<br><small class="mu" style="font-size:11px;font-weight:400">${money(s.monto*12,s.mone)}/año</small></span>
+    <div style="display:flex;gap:4px;margin-left:8px">${s.est==='si'?`<span class="pill" style="color:var(--ok);border-color:var(--ok)">Confirmada</span>`:s.est==='no'?'':`<button class="btn sm" title="Es una suscripción" onclick="marcarSub('${esc(s.k)}','si')">✓</button>`}${s.est==='no'?`<button class="btn sm" onclick="marcarSub('${esc(s.k)}','')">Restaurar</button>`:`<button class="btn sm" title="No es una suscripción" onclick="marcarSub('${esc(s.k)}','no')">✕</button>`}</div></div>`;
+  return `<div class="sum"><div class="kpi" style="border-top:3px solid var(--ac)"><div class="l">Suscripciones activas</div><div class="v" style="font-size:20px">${act.length}</div><div class="s">${S.filter(s=>s.est==='auto'&&s.activa).length} detectadas sin confirmar</div></div><div class="kpi"><div class="l">Por mes</div><div class="v" style="font-size:18px">${fmtT(tm)}</div><div class="s">según el último cargo de cada una</div></div><div class="kpi"><div class="l">Por año</div><div class="v" style="font-size:18px">${fmtT(ta)}</div><div class="s">si siguen igual 12 meses</div></div><div class="kpi" style="${sub.length?'border-top:3px solid var(--er)':''}"><div class="l">Aumentos</div><div class="v" style="font-size:20px">${sub.length}</div><div class="s">${sub.length?sub.map(s=>esc(s.nombre)).slice(0,3).join(', '):'ninguna subió'}</div></div></div>
+  <div class="sec" style="margin-top:0"><h2>Detectadas en tus consumos <span class="r">${nNo?`<button class="btn sm" onclick="AQ.verNo=!AQ.verNo;render()">${AQ.verNo?'Ocultar':'Ver'} descartadas (${nNo})</button>`:''}</span></h2>${vis.length?`<div class="list">${vis.map(row).join('')}</div>`:'<div class="empty">No se detectaron cargos repetidos todavía.</div>'}
+  <div class="mu2" style="font-size:12px;margin-top:8px">Se detectan por cargos que se repiten un mes tras otro con monto parecido, o por nombre (Netflix, Disney+, Spotify…). Con ✓ la confirmás y sus movimientos pasan a la categoría Suscripciones; con ✕ la descartás.</div></div>`}
+async function marcarSub(k,v){const conf={...AJ('suscripciones',{})};if(v)conf[k]=v;else delete conf[k];await setAJ('suscripciones',conf);
+  if(v==='si'){for(const c of D.consumos.filter(c=>subKey(c)===k&&!c.categoria))await upd('consumos',c.id,{categoria:'Suscripciones'})}
+  render()}
 
 /* ---------- Mails seguidos (bot) ---------- */
 let MQ={carpeta:'',mes:''};
