@@ -147,6 +147,11 @@ body:not(.light) .lglogo img{filter:invert(1)}
 .fchip span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fchip button{flex:none;display:grid;place-items:center;width:20px;height:20px;border:none;border-radius:5px;background:transparent;color:var(--txr);cursor:pointer}.fchip button:hover{background:var(--ers)}
 .lb2{display:block;color:var(--mu);font-size:11.5px;font-weight:600;margin-bottom:4px}
 
+.man{line-height:1.65;font-size:14px;max-width:900px}.man h2{margin:0 0 12px;font-size:20px}.man h4{margin:18px 0 6px;font-size:14.5px}.man p{margin:8px 0}.man ol,.man ul{padding-left:22px;margin:8px 0}.man li{margin:4px 0}
+.man table{width:100%;border-collapse:collapse;margin:8px 0;font-size:13px}.man th,.man td{border:1px solid var(--bd);padding:7px 9px;text-align:left;vertical-align:top}.man th{background:var(--p2)}.man code,.man .mono{font-family:ui-monospace,Consolas,monospace;font-size:12.5px}
+.man .mrut{border:1px solid var(--bd);border-radius:10px;padding:10px 12px;margin:8px 0;background:var(--p2)}.man .mrut p{margin:4px 0}.man .mt{margin-top:12px}
+.mansel{display:none}
+@media(max-width:860px){.mang>.card:first-child{display:none}.mansel{display:block;width:100%;margin-bottom:14px}.man td{word-break:break-word}}
 /* ---------- celular ---------- */
 #scrim{display:none}
 @media(max-width:860px){
@@ -289,6 +294,152 @@ function rutOk(){const e=X.ru,n=+e.n,err=t=>$('#ru_err').textContent=t;if(!n||n<
  syncRut();save();cm();render();toast('Rutina '+n+' guardada. Asignala a un concepto desde Conceptos → Regla de cálculo.',6000)}
 async function rutBorrar(n){const us=S.conceptos.filter(k=>+k.rut===+n);if(us.length)return $('#ru_err').textContent='No se puede eliminar: la usan los conceptos '+us.map(k=>k.codigo).join(', ')+'. Cambiales la rutina primero.';
  if(!(await ask('¿Eliminar la rutina '+n+'?','Eliminar')))return;S.rutinas=S.rutinas.filter(x=>x.n!==n);syncRut();save();cm();render();toast('Rutina eliminada.')}
+/* ============================== manual de uso ============================== */
+const MAN=[
+{id:'inicio',t:'Cómo está organizado el sistema',h:`<p>Gestión de Nómina liquida sueldos de <b>varios clientes</b> en un mismo lugar. Todo se arma con tres capas, de lo general a lo particular:</p>
+<ol><li><b>Maestros generales</b> (Configuración): conceptos, rutinas, acumuladores, convenios y parámetros. Son los mismos para todos los clientes.</li>
+<li><b>Estructura de cada cliente</b> (Nómina): empleadores con sus tipos de liquidación, legajos y la <b>plantilla de conceptos</b> del cliente.</li>
+<li><b>Operación del mes</b> (Operación): cabeceras de liquidación, novedades, liquidador, control, confirmación y reportes.</li></ol>
+<h4>El circuito de cada mes</h4><ol><li>Verificá que estén vigentes las escalas del convenio y los parámetros (topes, SMVM, detracción) del período.</li>
+<li>En <b>Liquidaciones</b> abrí la cabecera (ej. 21 · Mensual · Diciembre) para el empleador.</li>
+<li>Cargá las novedades: una por una en el panel de la persona, o en forma masiva con la planilla Excel.</li>
+<li>En el <b>Liquidador</b> buscá la cabecera, filtrá "Con novedades, sin liquidar" o tomá todos, <b>seleccioná y liquidá</b>.</li>
+<li>Controlá con el resumen del proceso, el log de cálculo y la consulta de liquidación. Si hace falta, mandale al cliente el Excel de la consulta.</li>
+<li><b>Confirmá</b> la cabecera. Recién ahí sus importes cuentan para SAC, topes, indemnizaciones y el historial.</li>
+<li>Sacá recibos, netos a pagar y reportes.</li></ol>
+<p class="mt">Arriba a la derecha elegís el <b>cliente</b> y el <b>período activo</b> con que trabajan la mayoría de las pantallas. El liquidador y los reportes tienen sus propios filtros y pueden trabajar con varios clientes a la vez.</p>`},
+{id:'acceso',t:'Usuarios, acceso y guardado',h:`<ul><li>Se entra con mail y contraseña. Los usuarios los da de alta el administrador; el registro libre está cerrado.</li>
+<li>Para definir o cambiar la contraseña: link del mail de invitación, o "Olvidé mi contraseña" en la pantalla de acceso.</li>
+<li>Todo se guarda solo en el servidor a los pocos segundos de cada cambio. El estado se ve abajo a la izquierda: <i>Guardado en el servidor</i>, <i>Guardando…</i> o <i>Sin conexión · cambios pendientes</i> (se suben solos cuando vuelve la conexión).</li>
+<li>Si dos personas cambian lo mismo a la vez, el segundo que guarda recibe un aviso y se recarga la versión del servidor: hay que repetir el último cambio. No se pisa nada en silencio.</li>
+<li>El modo día/noche (☀/☾) es de cada usuario. Para salir, tocá tus iniciales.</li>
+<li>Cada actualización del sistema llega sola al recargar la página; la versión figura abajo a la izquierda.</li></ul>`},
+{id:'clientes',t:'Clientes y empleadores',h:`<p>Un <b>cliente</b> agrupa uno o más <b>empleadores</b> (razones sociales con CUIT). Las liquidaciones se abren por empleador.</p>
+<h4>Empleador</h4><ul><li><b>Tipos de liquidación</b>: cada empleador tiene su lista (21 Mensual, 10 / 20 Quincenas, 30 SAC, 40 Final, 50 Vacaciones, 01 Adelantos, 60 Ajuste…). Cada tipo define su periodicidad y el rango de días que liquida. Podés agregar tipos propios.</li>
+<li><b>Parámetros propios</b>: un parámetro general (ej. ART_PCT) puede tener un valor distinto para un empleador.</li></ul>
+<p>Desde <b>Cartera de clientes</b> ves la dotación y el estado del período de todos los clientes; desde el selector de arriba cambiás el cliente activo.</p>`},
+{id:'convenios',t:'Convenios, categorías y escalas',h:`<ul><li><b>Categorías</b>: cada convenio tiene sus categorías. El legajo se asigna a una.</li>
+<li><b>Escalas con vigencia</b>: los básicos se cargan por categoría con fecha "desde". Cuando cierra una paritaria, agregás una escala nueva con su vigencia y las anteriores quedan para reliquidar meses viejos.</li>
+<li><b>Jornada</b> (horas por día), <b>horas del mes</b> (divisor de jornalizados, ej. 200) y <b>días del mes</b>.</li>
+<li><b>Vacaciones</b>: tabla de antigüedad → días (por defecto la de la LCT: 14, 21, 28, 35).</li>
+<li><b>Tope de indemnización</b> del convenio (lo usa la rutina 602).</li>
+<li>Los conceptos pueden aplicar solo a ciertos convenios, y sus parámetros pueden <b>redefinirse por convenio</b> (ej. presentismo 10% en un convenio y 8,33% en otro).</li></ul>`},
+{id:'legajos',t:'Legajos y asignaciones',h:`<p>El <b>legajo</b> es la persona (número, apellido, nombre, CUIL, datos personales). Cada legajo tiene una o más <b>asignaciones</b>: el puesto en un empleador, con ingreso, egreso, convenio, categoría, jornada, tipo de sueldo, obra social, afiliación sindical y CBU.</p>
+<ul><li><b>Tipo de sueldo</b>: mensual, jornal (valor hora), diario o por hora. Si no se carga un sueldo propio, toma el básico de la escala de su categoría.</li>
+<li><b>Conceptos fijos del legajo</b>: valores que se repiten todos los meses para esa persona, con período desde/hasta (ej. un adicional pactado). También se usan para redefinir los parámetros de un concepto solo para ese legajo.</li>
+<li><b>Cuotas</b>: al cargar una novedad con cuotas (anticipo, préstamo) el sistema crea un fijo por el importe de cada cuota en los meses siguientes.</li>
+<li>La antigüedad se toma del ingreso o de la fecha de antigüedad reconocida, si está cargada.</li></ul>`},
+{id:'conceptos',t:'Conceptos: cómo se arman',h:`<p>Hay un único <b>maestro de conceptos</b> para todos los clientes. Todo concepto se puede editar o borrar. Cada concepto tiene:</p>
+<table class="mt"><tr><th>Campo</th><th>Para qué sirve</th></tr>
+<tr><td>Número y nombre</td><td>Cómo se lo llama en novedades, plantillas e importaciones. El número no se repite.</td></tr>
+<tr><td>Grupo</td><td><b>Remunerativo</b>, <b>Exento / no remunerativo</b>, <b>Retención</b> o <b>Contribución patronal</b>. Define en qué columna del recibo va y a qué total suma (1001, 1002, 1003, 1005).</td></tr>
+<tr><td>Tipo</td><td>Cuándo entra al recibo (ver tabla de abajo).</td></tr>
+<tr><td>Regla de cálculo (rutina)</td><td>Cómo calcula el importe. Se completa con sus parámetros OP1 a OP5.</td></tr>
+<tr><td>Lee de (acumuladores base)</td><td>Los acumuladores que suma para formar la BASE (ej. antigüedad lee del 1050).</td></tr>
+<tr><td>Acumula importe / cantidad en</td><td>A qué acumuladores suma su resultado (ej. un remunerativo suma a 1010 base SIPA, 1020 base contribuciones…). "Resta importe de" lo descuenta.</td></tr>
+<tr><td>Orden</td><td>En qué momento se calcula dentro de su grupo. Un concepto que usa como base a otros tiene que ir después.</td></tr>
+<tr><td>Tipos de liquidación, convenios, clientes</td><td>Alcance: dónde aplica. "TODOS" = sin restricción.</td></tr>
+<tr><td>Condición</td><td>Fórmula que tiene que dar verdadero para que se liquide (ej. <code>AFILIADO</code>, <code>CAUSA == "DESPIDO"</code>).</td></tr>
+<tr><td>Redefiniciones</td><td>Valores de OP distintos por convenio, cliente o empleador (o "no liquidar" ahí). Prioridad: legajo → empleador → cliente → convenio → concepto.</td></tr>
+<tr><td>Imprime, subsistema, código ARCA</td><td>Si sale en el recibo, y cómo se informa en Libro de Sueldos / F.931.</td></tr></table>
+<h4>Tipos de concepto</h4><table><tr><th>Tipo</th><th>Cuándo entra</th><th>¿Se fuerza?</th></tr>
+<tr><td><b>De carga</b></td><td>Solo si se carga una novedad (o es fijo del legajo / plantilla). Ej. días, horas extra, anticipo.</td><td>Sí: con "forzado" se toma el importe informado sin calcular.</td></tr>
+<tr><td><b>Directo</b></td><td>Siempre, según su regla (ej. presentismo, antigüedad).</td><td>No.</td></tr>
+<tr><td><b>General</b></td><td>Automático a todos: aportes y contribuciones (jubilación, Ley 19.032, obra social, patronales).</td><td>No. Se puede excluir en un caso particular con la novedad "excluir".</td></tr>
+<tr><td><b>Liquidación</b></td><td>Propio de un tipo de liquidación (ej. SAC, indemnizaciones en la final).</td><td>No.</td></tr>
+<tr><td><b>Fijo</b></td><td>Cuando está asignado al legajo o a la plantilla del cliente.</td><td>Sí.</td></tr></table>`},
+{id:'nuevoconcepto',t:'Crear un concepto nuevo, paso a paso',h:`<ol><li>Configuración → <b>Conceptos</b> → <b>Nuevo concepto</b>.</li>
+<li>Número y nombre. Grupo (ej. Remunerativo).</li>
+<li>Tipo: <i>De carga</i> si se informa cada mes; <i>Directo</i> si se calcula siempre solo.</li>
+<li>Regla de cálculo y sus OP. Ejemplos:<ul><li>Importe fijo informado → rutina <b>5</b>.</li><li>Horas extra al 50% → rutina <b>8</b> con OP1 = 1,5, OP2 = 200, OP3 = H.</li><li>Un % sobre una base → rutina <b>51</b>, OP1 = porcentaje, y en "Lee de" los acumuladores base.</li><li>Algo especial → creá una <b>rutina propia</b> con fórmula.</li></ul></li>
+<li>Acumuladores: si es remunerativo, que acumule en las bases que correspondan (1010, 1014, 1020, 1021, 1006, 1007, 1050, 1100). Si no, no entra en los aportes.</li>
+<li>Orden: después de los conceptos que use como base.</li>
+<li>Alcance: si es solo para un cliente o convenio, restringilo. Si cambia el valor según el convenio o el cliente, usá redefiniciones en vez de crear otro concepto.</li>
+<li>Si el cliente lo usa siempre, agregalo a su <b>plantilla de conceptos</b>.</li>
+<li>Probalo: en el liquidador cargá una novedad a una persona y mirá el recibo y el log de cálculo.</li></ol>
+<p>También se pueden importar y exportar conceptos en Excel (Conceptos → Importar / Exportar), con las columnas NUMERO, NOMBRE, GRUPO, TIPO, RUTINA, OP1…OP5, FORMULA, LEE_DE, PLANTILLA_IMPORTE, PLANTILLA_CANTIDAD, ORDEN, TIPOS_LIQ, CONVENIOS, CLIENTES, CONDICION, SUBSISTEMA, IMPRIME, COD_ARCA, ACTIVO.</p>`},
+{id:'rutinas',t:'Rutinas de sistema, una por una',h:()=>`<p>La rutina es la regla de cálculo. Sus parámetros se llaman OP1 a OP5 (en pantalla P1…P5) y se cargan en el concepto. Un OP puede ser un número o el <b>nombre de un parámetro general</b> (ej. <code>TOPE_MAX</code>): en ese caso toma el valor vigente del período.</p>
+${[['5','Importe fijo','Si la novedad trae importe, usa ese importe. Si trae cantidad, calcula cantidad × OP1 (valor unitario). Para anticipos, embargos fijos, sumas pactadas, cuota comedor.','OP1 valor unitario.'],
+['8','Sueldo × cantidad','La rutina de días, horas y horas extra. Mensualizados: sueldo / OP2 × OP1 × cantidad. Jornalizados: valor hora × OP1 × cantidad (si la unidad es días, multiplica por la jornada). Diarios: sueldo diario × OP1 × cantidad. Con OP4 = 1 la cantidad sale sola: los días trabajados del período (o sus horas, si es por hora).','OP1 factor (1 normal, 1,5 extra 50%, 2 extra 100%) · OP2 divisor mensual (30 días o 200 horas) · OP3 unidad D/H · OP4 cantidad automática.'],
+['21','SAC','Mejor remuneración mensual del semestre (tomada del acumulador base, por defecto 1006) × días trabajados del semestre / OP1. Considera ingresos y egresos dentro del semestre e incluye lo liquidado en el período actual.','OP1 divisor (360).'],
+['28','Antigüedad','Base (acumuladores "Lee de") × OP1 % × años de antigüedad. Si se carga OP2, paga OP2 por cada año (importe fijo por año).','OP1 % por año · OP2 importe por año.'],
+['30','Operación entre acumuladores','Calcula A (operación) B entre dos acumuladores. Sirve para diferencias, garantías, mínimos.','OP1 operación (1 menor, 2 mayor, 4 suma, 5 resta, 6 multiplica, 7 divide) · OP2 acumulador A · OP3 acumulador B.'],
+['51','Porcentaje sobre acumuladores','Base × OP1 / 100. Si la novedad trae cantidad, esa cantidad reemplaza al %. Es la de presentismo, adicionales porcentuales, cuota sindical, aportes sin tope, ART.','OP1 porcentaje (o nombre de parámetro, ej. ART_PCT).'],
+['61','Vacaciones','Días de vacaciones (los informados, o los de la escala del convenio según antigüedad) × valor día. Mensualizados: (sueldo + base) / OP2. Jornalizados: valor hora × jornada.','OP1 factor · OP2 divisor (25).'],
+['83','Embargo o retención sobre neto','(Remunerativo + no remunerativo − descuentos calculados hasta ese momento) × OP1 %, sin superar el neto. La cantidad informada reemplaza al %. Va al final del orden.','OP1 porcentaje.'],
+['512','Aporte con tope','OP1 % sobre la base SIPA (1010) más la base SAC (1011), aplicando el tope máximo vigente del parámetro OP2 y descontando lo ya liquidado en el mismo mes en otras liquidaciones. Es la de jubilación (11%), Ley 19.032 (3%) y obra social (3%).','OP1 porcentaje · OP2 nombre del parámetro de tope (TOPE_MAX).'],
+['601','Preaviso','Mejor remuneración de los últimos 12 meses × meses de preaviso (½ mes con hasta 3 meses de antigüedad, 1 mes hasta 5 años, 2 meses más de 5 años) × OP1. Requiere fecha de egreso.','OP1 factor.'],
+['602','Indemnización por antigüedad','Mejor remuneración de los últimos 12 meses (con el tope del convenio si está cargado) × años de servicio (la fracción mayor a 3 meses suma un año; mínimo 1) × OP1. Requiere fecha de egreso.','OP1 factor.'],
+['605','Integración mes de despido','Valor día × días que faltan para terminar el mes del egreso (o la cantidad informada) × OP1.','OP1 factor.'],
+['855','Contribución patronal','OP1 % sobre la base de contribuciones (1020). Con OP2 = 1 descuenta la detracción de la Ley 27.430 (parámetro DETRACCION) proporcional a los días trabajados, una sola vez por mes entre todas las liquidaciones.','OP1 porcentaje · OP2 aplica detracción.'],
+['100','Fórmula libre','Calcula con la fórmula escrita en el propio concepto (campo Fórmula). Para casos únicos; si la misma lógica se repite en varios conceptos, conviene una rutina propia.','Fórmula.']]
+.map(([n,t,d,p])=>`<div class="mrut"><b>${n} · ${t}</b><p>${d}</p><div class="help">${p}</div></div>`).join('')}`},
+{id:'formulas',t:'Rutinas propias y fórmulas',h:()=>`<p>Cuando una norma, convenio o acuerdo exige un cálculo que no cubre ninguna rutina de sistema, se crea una <b>rutina propia</b> en Configuración → <b>Rutinas y fórmulas</b>:</p>
+<ol><li><b>Nueva rutina</b>: número (desde 1000), nombre y descripción con la norma que la origina.</li>
+<li>Poné nombre a los parámetros que vaya a usar (P1 a P5). Los valores se cargan después en cada concepto, y se pueden redefinir por convenio, cliente o empleador.</li>
+<li>Escribí la <b>fórmula del importe</b> y, si querés, la de la cantidad que se muestra en el recibo.</li>
+<li><b>Probá</b> con un legajo y una liquidación reales: muestra el resultado y el detalle con los valores que usó. No guarda nada.</li>
+<li>Guardá y asignala al concepto en su "Regla de cálculo".</li></ol>
+<h4>Variables y funciones</h4><table>${FN_DOC.map(([v,d])=>`<tr><td class="mono nw">${esc(v)}</td><td>${esc(d)}</td></tr>`).join('')}</table>
+<p class="mt">Operadores: <code>+ - * / ( )</code>, comparaciones <code>== != &lt; &gt; &lt;= &gt;=</code>, <code>&amp;&amp;</code> (y), <code>||</code> (o) y <code>condición ? a : b</code>. Los textos van entre comillas. Los decimales se escriben con punto (1.5). Una comparación vale 1 si se cumple y 0 si no.</p>
+<h4>Ejemplos</h4><table><tr><th>Caso</th><th>Fórmula</th></tr>
+<tr><td>% sobre el sueldo según antigüedad</td><td class="mono">SI(ANTIG &gt;= 5, SUELDO * P1 / 100, SUELDO * P2 / 100)</td></tr>
+<tr><td>Suma fija proporcional a días trabajados</td><td class="mono">P1 / 30 * DIAS</td></tr>
+<tr><td>Adicional por hora con tope mensual</td><td class="mono">TOPE(CANT * P1, P2)</td></tr>
+<tr><td>Garantía: completar hasta un mínimo</td><td class="mono">PISO(P("SMVM") - AC(1001), 0)</td></tr>
+<tr><td>% sobre una base, solo a afiliados</td><td class="mono">AFILIADO * BASE * P1 / 100</td></tr>
+<tr><td>Escalonado por años</td><td class="mono">ANTIG &lt; 2 ? P1 : ANTIG &lt; 10 ? P2 : P3</td></tr>
+<tr><td>Solo en la liquidación final por despido</td><td class="mono">SI(CAUSA == "DESPIDO", SUELDO * P1, 0)</td></tr></table>
+<p class="mt">Por seguridad la fórmula solo acepta estas variables y funciones; cualquier otra cosa se rechaza al guardar. Los acumuladores <code>AC(n)</code> valen lo acumulado <b>hasta ese concepto</b>: por eso importa el orden. Una rutina que usan conceptos no se puede eliminar.</p>`},
+{id:'acumuladores',t:'Acumuladores',h:()=>`<p>Un acumulador junta importes (o cantidades) de varios conceptos para usarlos como base de otros: aportes, SAC, antigüedad, vacaciones. Se editan en Configuración → <b>Acumuladores</b>: nombre, tipo, y qué conceptos <b>suman</b> o <b>restan</b>. Los propios van del 2000 en adelante.</p>
+<table>${ACUM_BASE.map(a=>`<tr><td class="mono">${a.n}</td><td>${esc(a.nombre)}</td><td>${a.t==='I'?'Importe':'Cantidad'}</td></tr>`).join('')}</table>
+<p class="mt">Del 1001 al 1005 son los totales del recibo y se arman solos por grupo. Un cambio en un acumulador rige para lo que se liquide después; los recibos ya calculados cambian solo si se reliquidan. En Operación → <b>Acumuladores por legajo</b> y en el reporte "Acumuladores mensuales" se ve cada acumulador por persona y por mes.</p>`},
+{id:'parametros',t:'Parámetros con vigencia',h:`<p>Valores generales que cambian con el tiempo: <b>TOPE_MAX</b> (base imponible máxima), <b>DETRACCION</b> (Ley 27.430), <b>SMVM</b>, <b>ART_PCT</b>, <b>ART_FIJO</b>, <b>SVO</b>, y los que agregues.</p>
+<ul><li>Cada parámetro tiene una lista de valores con su período "desde". El sistema toma el vigente en el período que se liquida.</li>
+<li>Un empleador puede tener su propio valor (ej. su alícuota de ART).</li>
+<li>Se usan desde los conceptos escribiendo el nombre en un OP, o en fórmulas con <code>P("NOMBRE")</code>.</li>
+<li>Antes de liquidar un mes nuevo, revisá que estén cargados los topes y valores de ese mes.</li></ul>`},
+{id:'plantilla',t:'Plantilla de conceptos del cliente',h:`<p>Es la estructura por defecto de cada cliente: los conceptos que ese cliente usa siempre, con su cantidad o importe por defecto. Así no hay que llamarlos uno por uno cada mes.</p>
+<ul><li>Lo que está en la plantilla con valor se liquida a todas las personas del cliente como si fuera un fijo.</li>
+<li>Para una persona puntual, el valor se pisa con una novedad, o se excluye con "excluir".</li>
+<li>Los generales (aportes, contribuciones) y los directos no hace falta ponerlos: entran solos.</li></ul>`},
+{id:'liquidaciones',t:'Liquidaciones (cabeceras) y novedades',h:`<p>Una <b>cabecera</b> es una liquidación de un empleador para un período y tipo (ej. 21 · Mensual · Diciembre 2026). Se abren en Operación → <b>Liquidaciones</b>.</p>
+<h4>Estados</h4><ul><li><b>Abierta</b>: se cargan novedades y se liquida cuantas veces haga falta.</li><li><b>Confirmada</b>: cerrada. Sus importes cuentan para SAC, topes e indemnizaciones. No se toca, salvo que se <b>reabra</b> (desde la cabecera o desde el liquidador; queda registrado en el log).</li><li><b>Anulada</b>: no cuenta para nada.</li></ul>
+<h4>Novedades de una persona</h4><p>En el panel de la persona: escribís el número de concepto (o parte del nombre) y Enter, y completás cantidad, importe, devengamiento, <b>forzado</b> (solo conceptos de carga o fijos: toma el importe sin calcular) y <b>cuotas</b> (anticipos y préstamos). Con "excluir" un concepto general o de plantilla no se liquida a esa persona ese mes.</p>
+<h4>Importación masiva</h4><ol><li>En la cabecera, pestaña de importación, descargá la <b>planilla Excel</b>: trae a todas las personas y una hoja con los conceptos de carga.</li>
+<li>Una fila por novedad. Columnas: LEGAJO, APELLIDO Y NOMBRE, CUIL, CONCEPTO, CANTIDAD, IMPORTE, DEV, FORZADO, CUOTAS, EXCLUIR. Si una persona tiene varias novedades, copiá su fila.</li>
+<li>Subí el archivo: el sistema muestra una vista previa y rechaza solo las filas con error (diciendo por qué); el resto entra.</li>
+<li>Elegí qué hacer si la persona ya tenía la novedad: <b>sobrescribir</b>, <b>omitir</b> o <b>reemplazar todo</b>, y si antes se borran novedades o recibos. Cada importación queda en el registro.</li></ol>`},
+{id:'liquidador',t:'Liquidador',h:`<p>Es donde se liquida. Puede trabajar con una cabecera o con varias a la vez (por período y tipo, cliente o legajo).</p>
+<ol><li>Buscá la <b>cabecera</b> (por tipo, período o cliente) o filtrá por período, tipo, cliente y legajo.</li>
+<li>Filtrá por estado: <i>Con novedades, sin liquidar</i>, <i>Sin liquidar</i>, <i>Liquidados</i>, <i>Con error</i>, <i>Con importe manual</i>, <i>Confirmados</i>.</li>
+<li><b>Seleccioná todos</b> (o algunos) y tocá <b>Liquidar</b>. Al terminar se abre el <b>resumen del proceso</b>.</li>
+<li>Tocá una persona para ver su panel: novedades y recibo. Ahí mismo cargás novedades y liquidás solo a esa persona.</li>
+<li>Control: <b>Ver log</b> (cada persona con su resultado y tiempo), <b>Totales concepto</b>, <b>Recibos</b> y <b>Excel consulta</b> (formato Axton para que el cliente apruebe).</li></ol>
+<p>Si la cabecera está confirmada, todo se ve pero no se puede cambiar: el aviso de arriba tiene el botón <b>Reabrir cabecera</b>.</p>`},
+{id:'reportes',t:'Reportes',h:`<p>Operación → <b>Reportes</b>. Todos se filtran por <b>cliente</b> (o todos), <b>legajo</b>, rango de períodos, empleador, tipo, cabecera, convenio y estado, y bajan a Excel completos.</p>
+<ul><li><b>Consulta de liquidación</b>: el formato de Axton por persona; el Excel es el que se manda al cliente.</li>
+<li><b>Recibos de sueldo</b>: imprimir o guardar en PDF.</li>
+<li><b>Log de cálculo</b>: cada concepto con base, cantidad, importe y fórmula aplicada.</li>
+<li><b>Log de procesos</b>: cada ejecución del liquidador, con usuario y resultado por persona (últimas 30).</li>
+<li><b>Planilla (sábana)</b>, <b>detalle por concepto</b>, <b>resumen por concepto</b>, <b>netos a pagar</b>, <b>costo laboral</b>, <b>acumuladores mensuales</b>, <b>comparativo entre períodos</b> y <b>padrón de nómina</b>.</li></ul>
+<p>En consulta, recibos y logs, tocando una fila se abre la consulta de esa persona.</p>`},
+{id:'respaldo',t:'Respaldo',h:`<p>En Sistema → <b>Respaldo</b> se descarga una copia completa (archivo JSON) y se puede restaurar. Además el servidor guarda las últimas 30 versiones de cada parte de los datos. Conviene bajar una copia después de cada cierre de mes.</p>`},
+{id:'faq',t:'Problemas frecuentes',h:`<table><tr><th>Situación</th><th>Qué revisar</th></tr>
+<tr><td>No puedo cargar novedades ni liquidar a una persona</td><td>La cabecera está confirmada: reabrila.</td></tr>
+<tr><td>Un concepto no aparece en el recibo</td><td>Tipo (si es de carga, necesita novedad), alcance (tipo de liquidación, convenio, cliente), condición, redefinición "no liquidar", o resultado 0.</td></tr>
+<tr><td>Un aporte da distinto de lo esperado</td><td>Que el concepto remunerativo acumule en 1010 y el tope vigente TOPE_MAX del período.</td></tr>
+<tr><td>La antigüedad o el presentismo no toman un adicional</td><td>Que el adicional acumule en 1050 y que su orden sea anterior.</td></tr>
+<tr><td>"Fórmula: … no es una variable conocida"</td><td>Hay una palabra mal escrita en la fórmula; revisá la lista de variables.</td></tr>
+<tr><td>El sueldo sale en 0</td><td>Falta la escala vigente de la categoría para ese período, o el sueldo de la asignación.</td></tr>
+<tr><td>"Otro usuario guardó cambios antes que vos"</td><td>Se recargó la versión del servidor: repetí tu último cambio.</td></tr></table>`}
+];
+const MAN_VISTA={inicio:'inicio',clientes:'clientes',empresas:'clientes',convenios:'convenios',legajos:'legajos',ficha:'legajos',conceptos:'conceptos',rutinas:'formulas',acums:'acumuladores',acumuladores:'acumuladores',parametros:'parametros',plantilla:'plantilla',liquidar:'liquidaciones',historial:'liquidaciones',liquidador:'liquidador',reportes:'reportes',respaldo:'respaldo'};
+function manHtml(m){return typeof m.h==='function'?m.h():m.h}
+function vManual(){const q=nq(X.mq||''),sec=X.sec||'inicio';const txt=m=>nq(m.t+' '+manHtml(m).replace(/<[^>]+>/g,' '));const L=MAN.filter(m=>!q||txt(m).includes(q));const cur=MAN.find(m=>m.id===sec)||MAN[0];
+ return`<div class="grid mang" style="grid-template-columns:260px minmax(0,1fr);align-items:start"><div class="card" style="padding:8px;position:sticky;top:70px"><div class="search" style="margin:4px 4px 8px">${ic('search')}<input id="man_q" placeholder="Buscar en el manual" value="${esc(X.mq||'')}" oninput="X.mq=this.value;render();const e=$('#man_q');e.focus();e.setSelectionRange(99,99)"></div>
+ ${L.map(m=>`<div class="po ${m.id===cur.id?'on':''}" style="padding:8px 10px" onclick="X.sec='${m.id}';render();scrollTo(0,0)">${esc(m.t)}</div>`).join('')||'<div class="help" style="padding:8px">Sin resultados.</div>'}</div>
+ <div class="card man"><select class="mansel" onchange="X.sec=this.value;render();scrollTo(0,0)">${MAN.map(m=>`<option value="${m.id}" ${m.id===cur.id?'selected':''}>${esc(m.t)}</option>`).join('')}</select><h2>${esc(cur.t)}</h2>${manHtml(cur)}<div class="row mt" style="margin-top:18px">${(i=>`${i>0?`<button class="btn s" onclick="X.sec='${MAN[i-1].id}';render();scrollTo(0,0)">← ${esc(MAN[i-1].t)}</button>`:''}<span class="sp"></span>${i<MAN.length-1?`<button class="btn s" onclick="X.sec='${MAN[i+1].id}';render();scrollTo(0,0)">${esc(MAN[i+1].t)} →</button>`:''}`)(MAN.indexOf(cur))}</div></div></div>`}
 /* ============================== servidor (Supabase) ============================== */
 const SB_URL='https://dnwmcupkgvxiakrjpack.supabase.co',SB_KEY='sb_publishable_2GRdm6een3JVg6EOOuSKAQ_PZSITb5s';
 const UIK=['theme','mini','cli','per'];/* preferencias de cada usuario: no se comparten */
@@ -524,7 +675,7 @@ let _ai={};function findAsig(id){if(_ai[id]){const x=_ai[id];if(x.leg.asigs?.inc
 function tot(l,ids){const t={rem:0,norem:0,desc:0,neto:0,contrib:0,n:0,err:0};(ids||Object.keys(l.rec||{})).forEach(id=>{const r=l.rec?.[id];if(!r)return;t.rem+=r.ac[1001]||0;t.norem+=r.ac[1002]||0;t.desc+=r.ac[1003]||0;t.neto+=r.ac[1004]||0;t.contrib+=r.ac[1005]||0;t.n++;t.err+=r.err.length});for(const k in t)if(k!='n'&&k!='err')t[k]=r2(t[k]);t.costo=r2(t.rem+t.norem+t.contrib);return t}
 
 /* ============================== UI base ============================== */
-const VERSION='19 · 08/12 15:10';
+const VERSION='20 · 08/12 15:50';
 const ICP={sun:'M12 17a5 5 0 1 0 0-10 5 5 0 0 0 0 10zM12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42',moon:'M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z',home:'M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z',calc:'M6 2h12a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zM8 6h8M8 10h.01M12 10h.01M16 10h.01M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01M16 18h.01',
  clock:'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 6v6l4 2',chart:'M3 3v18h18M7 16v-5M12 16V7M17 16v-3',users:'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75',
  building:'M3 21h18M5 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16M15 9h4a2 2 0 0 1 2 2v10M9 7h2M9 11h2M9 15h2',book:'M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5zM4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5',
@@ -545,7 +696,7 @@ const VIEWS={inicio:['Panel de control','Situación de la nómina del cliente en
  historial:['Historial','Todas las liquidaciones del cliente','clock','Operación'],liquidador:['Liquidador','Liquidación en lote de uno o varios clientes · log y resumen del proceso','play','Operación'],plantilla:['Plantilla de conceptos','Estructura por defecto de conceptos del cliente','list','Nómina'],reportes:['Reportes','Planillas, resúmenes y descargas a Excel','file','Operación'],acumuladores:['Acumuladores por legajo','Bases y totales mensuales de liquidaciones confirmadas','chart','Operación'],
  legajos:['Legajos','Nómina del cliente: personas y asignaciones','users','Nómina'],ficha:['Ficha del legajo','','user','Nómina'],empresas:['Empleadores','Empresas del cliente, parámetros y tipos de liquidación','building','Nómina'],
  convenios:['Convenios','Categorías, escalas con vigencia y vacaciones','book','Configuración'],conceptos:['Conceptos','Reglas de cálculo, acumuladores y redefiniciones','list','Configuración'],acums:['Acumuladores','Catálogo de acumuladores','layers','Configuración'],rutinas:['Rutinas y fórmulas','Reglas de cálculo de sistema y rutinas propias con fórmula','calc','Configuración'],
- parametros:['Parámetros','Topes y valores con vigencia','sliders','Configuración'],clientes:['Cartera de clientes','Todos los clientes que administrás: dotación y estado del período','brief','General'],respaldo:['Respaldo','Copia de seguridad y datos de prueba','save','Sistema']};
+ parametros:['Parámetros','Topes y valores con vigencia','sliders','Configuración'],clientes:['Cartera de clientes','Todos los clientes que administrás: dotación y estado del período','brief','General'],respaldo:['Respaldo','Copia de seguridad y datos de prueba','save','Sistema'],manual:['Manual de uso','Cómo funciona, cómo se parametriza y cada rutina explicada','book','Ayuda']};
 function go(v,x={}){view=v;X=x;document.body.classList.remove('navopen');render();scrollTo(0,0)}
 function per0(){return S.per||(S.per=new Date().toISOString().slice(0,7))}
 function togTheme(){S.theme=S.theme==='light'?'dark':'light';try{localStorage.setItem('gn_theme',S.theme)}catch(e){}save();render()}
@@ -558,7 +709,7 @@ const ACT={inicio:()=>`<button class="btn" onclick="go('legajos')">${ic('users')
 function render(){syncRut();if(!S.cli&&S.clientes[0])S.cli=S.clientes[0].id;per0();document.body.classList.toggle('mini',!!S.mini);document.body.classList.toggle('light',S.theme==='light');
  const ab=liqsCli().filter(l=>l.estado==='abierta').length,al=cli()&&emps().length?alertas().filter(a=>a.sev==='b'||a.sev==='w').length:0;
  const it=[['General',[['clientes',S.clientes.length]]],['Operación',[['inicio',al?`<b class="bd w">${al}</b>`:''],['liquidador'],['liquidar',ab?`<b class="bd">${ab}</b>`:''],['historial'],['reportes'],['acumuladores']]],['Nómina',[['legajos',legsCli().length||''],['empresas',emps().length||''],['plantilla',(cli()?.plant||[]).length||'']]],
-  ['Configuración',[['convenios',S.convenios.length],['conceptos',consDe(S.cli).length],['rutinas',(S.rutinas||[]).length||''],['acums',S.acums.length],['parametros']]],['Sistema',[['respaldo']]]];
+  ['Configuración',[['convenios',S.convenios.length],['conceptos',consDe(S.cli).length],['rutinas',(S.rutinas||[]).length||''],['acums',S.acums.length],['parametros']]],['Sistema',[['respaldo']]],['Ayuda',[['manual']]]];
  const cur=view==='ficha'?'legajos':view;
  $('#nav').innerHTML=it.map(([g,xs])=>`<div class="ns">${g}</div>`+xs.map(([k,b])=>`<a href="#" class="${cur==k?'on':''}" title="${VIEWS[k][0]}" onclick="go('${k}');return false">${ic(VIEWS[k][2],17)}<span class="lb">${VIEWS[k][0]}</span><span class="ct">${b??''}</span></a>`).join('')).join('');
  if(SRV.org||SRV.local)srvPie();else $('#sideft').innerHTML=`<span class="dot ${DB.ok?'ok':'b'}"></span><span class="lb">${DB.ok?'Datos guardados en este equipo':'Sin guardado local'}<br><b style="color:var(--t2)">Versión ${VERSION}</b></span>`;
@@ -566,7 +717,7 @@ function render(){syncRut();if(!S.cli&&S.clientes[0])S.cli=S.clientes[0].id;per0
  $('#top').innerHTML=`<button class="ib" onclick="toggleSide()" title="Contraer menú">${ic('menu',18)}</button><div class="crumbs"><span>${esc(cli()?.nombre||'Sin cliente')}</span>${ic('arrow',12)}<span>${V0[3]}</span>${ic('arrow',12)}${lg?`<a href="#" onclick="go('legajos');return false" style="color:var(--mu);text-decoration:none">Legajos</a>${ic('arrow',12)}`:''}<b>${esc(ttl)}</b></div><span class="sp"></span>
  <button class="search" onclick="palette()">${ic('search')} Buscar legajo, liquidación o pantalla <kbd>Ctrl K</kbd></button>
  <div class="ctx"><span>Cliente</span><button class="btn s" style="max-width:220px;justify-content:space-between" onclick="pickCli()" title="Cambiar de cliente"><span style="overflow:hidden;text-overflow:ellipsis">${esc(cli()?.nombre||'Elegir cliente')}</span>${ic('menu',12)}</button></div>
- <label class="ctx"><span>Período activo</span><input type="month" value="${S.per}" onchange="if(this.value){S.per=this.value;save();render()}"></label><button class="ib" onclick="togTheme()" title="Modo día / noche">${ic(S.theme==='light'?'moon':'sun',17)}</button><button class="avatar" style="cursor:pointer" title="${esc(SRV.user?SRV.user.email+' · Salir':'Usuario')}" onclick="${SRV.user?'loginSalir()':''}">${SRV.user?esc(SRV.user.email.slice(0,2).toUpperCase()):'MR'}</button>`;
+ <label class="ctx"><span>Período activo</span><input type="month" value="${S.per}" onchange="if(this.value){S.per=this.value;save();render()}"></label><button class="ib" onclick="go('manual',{sec:MAN_VISTA[view]||X.sec||'inicio'})" title="Manual de esta pantalla">${ic('info',17)}</button><button class="ib" onclick="togTheme()" title="Modo día / noche">${ic(S.theme==='light'?'moon':'sun',17)}</button><button class="avatar" style="cursor:pointer" title="${esc(SRV.user?SRV.user.email+' · Salir':'Usuario')}" onclick="${SRV.user?'loginSalir()':''}">${SRV.user?esc(SRV.user.email.slice(0,2).toUpperCase()):'MR'}</button>`;
  $('.ph').style.display=lg?'none':'';$('#ttl').textContent=ttl;$('#sttl').innerHTML=lg?`Legajo ${esc(lg.nro)} · CUIL ${fCuil(lg.cuil)}`:V0[1];
  const need=['inicio','liquidar','historial','reportes','plantilla','acumuladores','legajos','empresas','ficha'].includes(view);
  $('#pact').innerHTML=(ACT[view]||(()=>''))();
@@ -1552,7 +1703,7 @@ async function borrarDemo(){if(!(await ask('¿Eliminar el cliente de prueba con 
  S.conceptos.forEach(k=>k.redef=(k.redef||[]).filter(r=>!(r.nivel==='CONV'&&cv.includes(r.id))&&!(r.nivel==='EMP'&&es.includes(r.id))));S.cli=S.clientes[0]?.id||'';S.sinDemo=true;_ai={};_tc={};save();go('inicio');toast('Datos de prueba eliminados.')}
 
 /* ---------------- arranque ---------------- */
-V.rutinas=vRutinas;srvIniciar();
+V.rutinas=vRutinas;V.manual=vManual;srvIniciar();
 </script>
 </body>
 </html>
