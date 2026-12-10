@@ -127,6 +127,20 @@ tr.rw{cursor:pointer}tr.rw:hover td{background:var(--p2)}
 .why{font-size:11px;font-weight:650;padding:2px 7px;border-radius:4px;white-space:nowrap}
 .sum{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}
 .sum .kpi{cursor:default;min-width:170px;flex:1}
+/* Herramientas */
+.hm td.hc,.hm td.hx{cursor:pointer;white-space:nowrap;font-variant-numeric:tabular-nums}
+.hm td.hc:hover,.hm td.hx:hover{background:var(--p2)}
+.hm th{cursor:default}.hm th.r,.hm td.r,.hk td.r,.tbl th.r,.tbl td.r{text-align:right}
+.hsum .kpi .v{font-size:19px;white-space:nowrap}
+@media(max-width:760px){.hsum .kpi .v{font-size:15px}.hsum .kpi{min-width:0;flex-basis:calc(50% - 5px)}}
+.hm{font-size:13px}.hm td:first-child,.hm th:first-child{position:sticky;left:0;background:var(--p1);z-index:1}.hk td.r{white-space:nowrap}.hk td:first-child{white-space:nowrap}.hm td{padding:8px 10px}.hm th{padding:9px 10px}
+.hdot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--ok);margin-left:6px;vertical-align:1px}.hdot.no{background:transparent;border:1px solid var(--mu2)}
+.hm tr.ht td{background:var(--p2);border-top:1px solid var(--bd2)}
+.hbad{display:inline-block;font-size:10.5px;font-weight:700;padding:0 5px;border-radius:4px;background:#2a2213;color:#f1cf86;border:1px solid #6b5320;line-height:16px;vertical-align:1px}
+.hbad.n{background:transparent;color:var(--mu2);border-color:var(--bd2);font-weight:600}
+.hk{width:100%;border:1px solid var(--bd);border-radius:6px;border-collapse:separate;border-spacing:0;overflow:hidden}
+.hk td{padding:6px 10px;font-size:13px}
+.hl{font-size:11px;text-transform:uppercase;letter-spacing:.5px;color:var(--mu);font-weight:650;margin:0 0 6px}
 /* Calendario */
 .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:1px;background:var(--bd);border:1px solid var(--bd);border-radius:var(--r);overflow:hidden}
 .cal .h{background:var(--p1);padding:7px;font-size:11px;text-transform:uppercase;color:var(--mu);font-weight:650;text-align:center}
@@ -362,6 +376,7 @@ const ICON={
  ajustes:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>',
  cuentas:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2.2"/><path d="M5.5 16c.6-1.8 2-2.7 3.5-2.7s2.9.9 3.5 2.7M15 9h3M15 13h3"/></svg>',
  consumos:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 3h16v18l-3-2-3 2-2-2-2 2-3-2-3 2z"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>',
+ herramientas:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/></svg>',
  mas:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>'
 };
 
@@ -425,7 +440,7 @@ let DF={cat:''};
 let RS={k:'general',p:'',c:false,b:true,sys:false,since:addDays(TODAY(),-7),mes:TODAY().slice(0,7)};
 let DR=null; // {k:'tema'|'pago'|'rec', id}
 let lastReport={html:'',name:''};
-const TITLES={vencimientos:'Vencimientos',analisis:'Análisis',mails:'Mails',consumos:'Consumos · Santander',cuentas:'Cuentas / Destinatarios',inicio:'Inicio',temas:'Temas',proyectos:'Proyectos',pagos:'Pagos',agenda:'Agenda',docs:'Documentos',informes:'Informes',ajustes:'Ajustes'};
+const TITLES={vencimientos:'Vencimientos',analisis:'Análisis',mails:'Mails',consumos:'Consumos · Santander',cuentas:'Cuentas / Destinatarios',inicio:'Inicio',temas:'Temas',proyectos:'Proyectos',pagos:'Pagos',agenda:'Agenda',docs:'Documentos',informes:'Informes',herramientas:'Herramientas',ajustes:'Ajustes'};
 const inEsp=x=>!ESP||x.espacio_id===ESP;
 function setEsp(id){ESP=id;localStorage.setItem('tb_esp',id);render()}
 function go(v){VIEW=v;closeMenu();render();window.scrollTo(0,0)}
@@ -448,10 +463,10 @@ function counts(){
 }
 function renderNav(){
   const c=counts();
-  const it=[['inicio','Inicio',''],['temas','Temas',c.tOpen],['proyectos','Proyectos',''],['pagos','Pagos',c.pVenc?`<span class="c alert">${c.pVenc} venc.</span>`:c.pProx||''],['cuentas','Cuentas',D.cuentas.length||''],['consumos','Consumos',''],['analisis','Análisis',(()=>{try{const n=PRESUS().filter(p=>gastoPresu(p,TODAY().slice(0,7))>p.monto).length;return n?`<span class="c alert">${n} tope${n>1?'s':''}</span>`:''}catch(e){return ''}})()],['mails','Mails',(()=>{const n=D.mails.filter(m=>!m.leido&&!m.enviado).length;return n?`<span class="c" style="color:var(--ac);font-weight:600">${n} nuevo${n>1?'s':''}</span>`:''})()],['vencimientos','Vencimientos',(()=>{if(NO_VENC)return '';const n=D.vencimientos.filter(v=>inEsp(v)&&['venc','pronto'].includes(vSt(v))).length;return n?`<span class="c alert">${n}</span>`:''})()],['agenda','Agenda',c.rHoy?`<span class="c alert">${c.rHoy}</span>`:''],['docs','Documentos',''],['informes','Informes',''],['ajustes','Ajustes','']];
+  const it=[['inicio','Inicio',''],['temas','Temas',c.tOpen],['proyectos','Proyectos',''],['pagos','Pagos',c.pVenc?`<span class="c alert">${c.pVenc} venc.</span>`:c.pProx||''],['cuentas','Cuentas',D.cuentas.length||''],['consumos','Consumos',''],['analisis','Análisis',(()=>{try{const n=PRESUS().filter(p=>gastoPresu(p,TODAY().slice(0,7))>p.monto).length;return n?`<span class="c alert">${n} tope${n>1?'s':''}</span>`:''}catch(e){return ''}})()],['mails','Mails',(()=>{const n=D.mails.filter(m=>!m.leido&&!m.enviado).length;return n?`<span class="c" style="color:var(--ac);font-weight:600">${n} nuevo${n>1?'s':''}</span>`:''})()],['vencimientos','Vencimientos',(()=>{if(NO_VENC)return '';const n=D.vencimientos.filter(v=>inEsp(v)&&['venc','pronto'].includes(vSt(v))).length;return n?`<span class="c alert">${n}</span>`:''})()],['agenda','Agenda',c.rHoy?`<span class="c alert">${c.rHoy}</span>`:''],['docs','Documentos',''],['informes','Informes',''],['herramientas','Herramientas',''],['ajustes','Ajustes','']];
   $('#nav').innerHTML=it.map(([k,l,n])=>`<a class="${VIEW===k?'on':''}" onclick="go('${k}')">${ICON[k]}${l}${String(n).startsWith('<')?n:`<span class="c">${n}</span>`}</a>`).join('');
   const b=[['inicio','Inicio'],['temas','Temas'],['pagos','Pagos'],['agenda','Agenda']];
-  $('#bnav').innerHTML=b.map(([k,l])=>`<a class="${VIEW===k?'on':''}" onclick="go('${k}')">${ICON[k]}${l}</a>`).join('')+`<a class="${['cuentas','consumos','analisis','vencimientos','mails','proyectos','docs','informes','ajustes'].includes(VIEW)?'on':''}" onclick="moreMenu()">${ICON.mas}Más</a>`;
+  $('#bnav').innerHTML=b.map(([k,l])=>`<a class="${VIEW===k?'on':''}" onclick="go('${k}')">${ICON[k]}${l}</a>`).join('')+`<a class="${['cuentas','consumos','analisis','vencimientos','mails','proyectos','docs','informes','herramientas','ajustes'].includes(VIEW)?'on':''}" onclick="moreMenu()">${ICON.mas}Más</a>`;
   $('#sinfo').innerHTML=esc(USER?USER.email:'');
 }
 function renderEsps(){
@@ -459,7 +474,7 @@ function renderEsps(){
   $('#espsD').innerHTML=h;$('#espsM').innerHTML=h;
   const ec=ESP?ecol(ESP):'';$('#top').style.borderBottomColor=ec||'';$('#top').style.boxShadow=ec?`inset 0 -2px 0 ${ec}`:'';
 }
-function moreMenu(){modal(`<h3>Más</h3><div class="menu">${[['cuentas','Cuentas / Destinatarios'],['consumos','Consumos · Santander'],['analisis','Análisis · presupuesto y suscripciones'],['vencimientos','Vencimientos'],['mails','Mails'],['proyectos','Proyectos'],['docs','Documentos'],['informes','Informes'],['ajustes','Ajustes']].map(([k,l])=>`<button class="btn full" onclick="closeModal();go('${k}')">${ICON[k].replace('<svg','<svg width="16" height="16"')} ${l}</button>`).join('')}</div>`)}
+function moreMenu(){modal(`<h3>Más</h3><div class="menu">${[['cuentas','Cuentas / Destinatarios'],['consumos','Consumos · Santander'],['analisis','Análisis · presupuesto y suscripciones'],['vencimientos','Vencimientos'],['mails','Mails'],['proyectos','Proyectos'],['docs','Documentos'],['informes','Informes'],['herramientas','Herramientas'],['ajustes','Ajustes']].map(([k,l])=>`<button class="btn full" onclick="closeModal();go('${k}')">${ICON[k].replace('<svg','<svg width="16" height="16"')} ${l}</button>`).join('')}</div>`)}
 function closeMenu(){}
 
 const V={};
@@ -1218,6 +1233,157 @@ function newLink(meta={}){window._lm=meta;modal(`<h3>Agregar link</h3><div class
 async function saveLink(){const n=$('#ln').value.trim(),u=$('#lu').value.trim();if(!u){$('#lu').focus();return}const m=window._lm||{};const row={...m,nombre:n||u,url:u,categoria:$('#lc').value};if(!m.tema_id&&!m.pago_id)row.espacio_id=$('#lesp').value||null;await ins('documentos',row);if(m.tema_id)await touch(m.tema_id,'Link agregado: '+(n||u));closeModal();render()}
 function editDoc(id){const d=G.doc(id);modal(`<h3>Documento</h3><div class="f"><label>Nombre</label><input id="dn" value="${esc(d.nombre)}"></div><div class="fg" style="grid-template-columns:1fr 1fr"><div class="f"><label>Categoría</label><select id="dc">${CATS.map(c=>`<option ${c===d.categoria?'selected':''}>${c}</option>`).join('')}</select></div><div class="f"><label>Espacio</label><select id="de">${espOpts(d.espacio_id,true)}</select></div></div><div class="f"><label>Nota</label><input id="dno" value="${esc(d.nota)}"></div><div class="mf"><button class="btn danger" style="margin-right:auto" onclick="closeModal();delDoc('${id}')">Eliminar</button><button class="btn" onclick="dlDoc('${id}')">${d.url?'Abrir':'Descargar'}</button><button class="btn pri" onclick="saveDoc('${id}')">Guardar</button></div>`)}
 async function saveDoc(id){await upd('documentos',id,{nombre:$('#dn').value.trim()||'Sin nombre',categoria:$('#dc').value,espacio_id:$('#de').value||null,nota:$('#dno').value.trim()});closeModal();render()}
+
+/* ---------- Herramientas ---------- */
+const HERR={
+  ceta:[{k:'retsuss',t:'Retenciones SUSS y F.931',d:'Retenciones con detalle (Libro de Sueldos Digital) y F.931 por concepto (Declaración en línea) de todas las empresas. Historial por mes, rectificativas, conciliación y Excel.',bot:'herramientas/bot_retenciones.zip'}],
+  personal:[]
+};
+let HT={grupo:'ceta',tool:'',desde:'',hasta:'',emps:null,loaded:false,loading:false,err:'',per:[],f931:[],pres:[],corr:[]};
+const CONC=[['301','301 Aportes SS'],['302','302 Aportes OS'],['351','351 Contrib. SS'],['352','352 Contrib. OS'],['360','360 RENATRE'],['312','312 LRT'],['028','028 SCVO'],['270','270 Vales'],['935','935 Sepelio UATRE']];
+const pm=iso=>iso?iso.slice(5,7)+'/'+iso.slice(0,4):'';
+const ym=iso=>String(iso||'').slice(0,7);
+const m$=v=>'$ '+NF.format(+v||0);
+async function sbAll(t,filt){const out=[];let from=0;for(;;){let q=sb.from(t).select('*').range(from,from+999);if(filt)q=filt(q);const{data,error}=await q;if(error)throw error;out.push(...data);if(data.length<1000)break;from+=1000}return out}
+async function hLoad(force){if(HT.loading||(HT.loaded&&!force))return;HT.loading=true;busy(1);
+  try{const[a,b,c,d]=await Promise.all([sbAll('ret_suss_periodos'),sbAll('f931'),sbAll('f931_presentaciones'),sb.from('herr_corridas').select('*').order('fecha',{ascending:false}).limit(15)]);
+    HT.per=a;HT.f931=b;HT.pres=c;HT.corr=d.data||[];HT.err='';
+    const ps=[...a.map(x=>ym(x.periodo)),...b.map(x=>ym(x.periodo))].sort();
+    if(!HT.desde&&ps.length){HT.hasta=ps[ps.length-1];HT.desde=ps[0]}
+  }catch(e){HT.err=e.message||String(e);console.error(e)}finally{HT.loaded=true;HT.loading=false;busy(0);if(VIEW==='herramientas')render()}}
+function hEmpresas(){const m=new Map();[...HT.per,...HT.f931].forEach(x=>{if(!m.has(x.cuit))m.set(x.cuit,x.empresa||x.cuit)});return[...m.entries()].map(([cuit,nombre])=>({cuit,nombre})).sort((a,b)=>a.nombre.localeCompare(b.nombre))}
+function hMeses(){const out=[];if(!HT.desde||!HT.hasta)return out;let[y,m]=HT.desde.split('-').map(Number);const[yh,mh]=HT.hasta.split('-').map(Number);let n=0;while((y<yh||(y===yh&&m<=mh))&&n<120){out.push(`${y}-${String(m).padStart(2,'0')}-01`);m++;if(m>12){m=1;y++}n++}return out}
+const hSel=c=>!HT.emps||HT.emps.has(c);
+function hTogEmp(c){const all=hEmpresas().map(e=>e.cuit);if(!HT.emps)HT.emps=new Set(all);if(HT.emps.has(c))HT.emps.delete(c);else HT.emps.add(c);if(HT.emps.size===all.length)HT.emps=null;render()}
+function hAllEmp(v){HT.emps=v?null:new Set();render()}
+function hSet(k,v){HT[k]=v;if(HT.desde&&HT.hasta&&HT.desde>HT.hasta){const t=HT.desde;HT.desde=HT.hasta;HT.hasta=t}render()}
+function hOpen(k){HT.tool=k;render();window.scrollTo(0,0)}
+function hDatos(){const meses=hMeses(),setM=new Set(meses);const emps=hEmpresas().filter(e=>hSel(e.cuit));const setE=new Set(emps.map(e=>e.cuit));
+  const per=HT.per.filter(x=>setE.has(x.cuit)&&setM.has(x.periodo));const f=HT.f931.filter(x=>setE.has(x.cuit)&&setM.has(x.periodo));const pres=HT.pres.filter(x=>setE.has(x.cuit)&&setM.has(x.periodo));
+  const P=(c,p)=>per.find(x=>x.cuit===c&&x.periodo===p),Fx=(c,p)=>f.find(x=>x.cuit===c&&x.periodo===p);
+  return{meses,emps,per,f,pres,P,Fx}}
+function hUltF(D,c){const L=D.f.filter(x=>x.cuit===c).sort((a,b)=>a.periodo<b.periodo?1:-1);return L[0]}
+
+V.herramientas=()=>{
+  if(HT.tool==='retsuss')return hRetsuss();
+  const g=HT.grupo;const L=HERR[g];
+  const seg=`<div class="filters"><div class="seg"><button class="${g==='ceta'?'on':''}" onclick="HT.grupo='ceta';render()">Ceta</button><button class="${g==='personal'?'on':''}" onclick="HT.grupo='personal';render()">Personal</button></div><div class="sp"></div><span class="mu" style="font-size:12.5px">${g==='ceta'?'Bots y herramientas de trabajo de Grupo Ceta':'Herramientas propias'}</span></div>`;
+  if(!L.length)return seg+`<div class="empty">Todavía no hay herramientas personales. Cuando sumes una, aparece acá.</div>`;
+  if(!HT.loaded)hLoad();
+  return seg+`<div class="pgrid">${L.map(h=>{let st='';if(h.k==='retsuss'){const ps=HT.per.map(x=>ym(x.periodo)).sort();const u=HT.corr[0];st=HT.err?'<span class="warn">Falta crear las tablas (db/herramientas.sql)</span>':ps.length?`Historial: <b style="color:var(--tx)">${pm(ps[0]+'-01')} a ${pm(ps[ps.length-1]+'-01')}</b> · ${hEmpresas().length} empresas${u?` · última corrida ${fdt(u.fecha)}`:''}`:HT.loaded?'Sin datos todavía: corré el bot o importá una corrida.':'Cargando…'}
+    return `<div class="pc" style="display:flex;flex-direction:column;gap:10px"><div style="display:flex;align-items:center;gap:10px"><span style="width:34px;height:34px;border-radius:8px;background:#122038;border:1px solid #23406f;display:inline-flex;align-items:center;justify-content:center;color:var(--ac)">${ICON.herramientas}</span><div class="pt">${esc(h.t)}</div></div>
+      <div class="mu" style="font-size:13px;line-height:1.5">${esc(h.d)}</div><div class="mu" style="font-size:12.5px">${st}</div>
+      <div style="display:flex;gap:8px;margin-top:auto"><button class="btn pri" onclick="hOpen('${h.k}')">Abrir</button><a class="btn" href="${h.bot}" download>⤓ Bot</a><button class="btn ghost" onclick="hAyuda()">Cómo se usa</button></div></div>`}).join('')}</div>`;
+};
+
+function hRetsuss(){
+  if(!HT.loaded){hLoad();return `<div class="empty">Cargando historial…</div>`}
+  const top=`<div class="filters" style="gap:10px"><button class="btn ghost sm" onclick="HT.tool='';render()">← Herramientas</button><b style="font-size:15px">Retenciones SUSS y F.931</b><div class="sp"></div>
+    <label class="btn sm" style="cursor:pointer">⤒ Importar corrida<input type="file" accept=".json,application/json" style="display:none" onchange="hImport(this.files[0]);this.value=''"></label>
+    <a class="btn sm" href="${HERR.ceta[0].bot}" download>⤓ Bot</a><button class="btn sm" onclick="hClave()">Clave para el bot</button><button class="btn sm ghost" onclick="hAyuda()">Cómo se usa</button></div>`;
+  if(HT.err)return top+`<div class="empty">No encontré las tablas de Herramientas en la base (${esc(HT.err)}). Hay que correr <b>db/herramientas.sql</b> en Supabase.</div>`;
+  const E=hEmpresas();
+  if(!E.length)return top+`<div class="empty">Todavía no hay datos. Corré el bot (botón <b>⤓ Bot</b>) o cargá un archivo con <b>Importar corrida</b>.</div>`;
+  const D=hDatos();
+  const fil=`<div class="filters"><span class="mu" style="font-size:13px">Desde</span><input type="month" value="${HT.desde}" onchange="hSet('desde',this.value)"><span class="mu" style="font-size:13px">Hasta</span><input type="month" value="${HT.hasta}" onchange="hSet('hasta',this.value)">
+    <button class="btn sm ghost" onclick="hRango(1)">Último mes</button><button class="btn sm ghost" onclick="hRango(12)">12 meses</button><button class="btn sm ghost" onclick="hRango(0)">Todo</button><div class="sp"></div>
+    <button class="btn pri sm" onclick="hExcel()">⤓ Excel del rango</button></div>
+    <div class="filters" style="margin-top:-4px"><span class="mu" style="font-size:13px">Empresas</span>${E.map(e=>`<button class="chip ${hSel(e.cuit)?'on':''}" onclick="hTogEmp('${e.cuit}')">${esc(hCorto(e.nombre))}</button>`).join('')}<a class="mu" style="font-size:12.5px" onclick="hAllEmp(true)">Todas</a><a class="mu" style="font-size:12.5px" onclick="hAllEmp(false)">Ninguna</a></div>`;
+  const totRet=D.per.reduce((a,x)=>a+(+x.total_arca),0),totIng=D.f.reduce((a,x)=>a+(+x.total_ingresar),0),totApl=D.f.reduce((a,x)=>a+(+x.ret_aplicadas_ss)+(+x.ret_aplicadas_os),0);
+  const saldo=D.emps.reduce((a,e)=>{const u=hUltF(D,e.cuit);return a+(u?+u.saldo_ret_futuro:0)},0);
+  const falt=[];D.emps.forEach(e=>D.meses.forEach(p=>{if(!D.P(e.cuit,p))falt.push([e,p])}));
+  const rects=D.f.filter(x=>x.rectificativas>0).length;
+  const dif=[];D.emps.forEach(e=>D.meses.forEach(p=>{const a=D.P(e.cuit,p),b=D.Fx(e.cuit,p);if(a&&Math.abs((+a.total_arca)-(+a.total_detalle))>.005)dif.push([e,p,'El detalle de certificados no suma el total de ARCA',(+a.total_arca)-(+a.total_detalle)]);if(a&&b&&Math.abs((+a.total_arca)-(+b.ret_periodo))>.005)dif.push([e,p,'Libro de Sueldos ≠ retenciones del período en el F.931',(+a.total_arca)-(+b.ret_periodo)])}));
+  const k=`<div class="sum hsum">
+    <div class="kpi"><div class="l">Retenciones del rango</div><div class="v">${m$(totRet)}</div><div class="s">${D.per.reduce((a,x)=>a+x.certificados,0)} certificados · Libro de Sueldos</div></div>
+    <div class="kpi"><div class="l">Ingresado por F.931</div><div class="v">${m$(totIng)}</div><div class="s">${D.f.length} declaraciones · ${rects} con rectificativa</div></div>
+    <div class="kpi"><div class="l">Retenciones aplicadas</div><div class="v">${m$(totApl)}</div><div class="s">contra aportes y contribuciones SS + OS</div></div>
+    <div class="kpi"><div class="l">Saldo a período futuro</div><div class="v">${m$(saldo)}</div><div class="s">último F.931 de cada empresa</div></div>
+    <div class="kpi"><div class="l">Controles</div><div class="v ${dif.length?'err':'okc'}">${dif.length?dif.length+' a revisar':'OK'}</div><div class="s">${falt.length?falt.length+' empresa-mes sin cargar':'rango completo'}</div></div></div>`;
+  const mat=`<div class="sec"><h2>Retenciones por período<span class="r mu" style="font-size:12px">Clic en una celda para ver el detalle · <span class="hdot"></span> F.931 leído · <span class="hdot no"></span> sin F.931 · <span class="hbad">R1</span> con rectificativa</span></h2><div class="tbl"><table class="hm"><thead><tr><th>Período</th>${D.emps.map(e=>`<th class="r" title="${esc(e.nombre)}">${esc(hCorto(e.nombre))}</th>`).join('')}<th class="r">Total</th></tr></thead><tbody>
+    ${D.meses.slice().reverse().map(p=>{let t=0;const tds=D.emps.map(e=>{const a=D.P(e.cuit,p),b=D.Fx(e.cuit,p);if(a)t+=+a.total_arca;const bad=(a&&b&&Math.abs((+a.total_arca)-(+b.ret_periodo))>.005)||(a&&Math.abs((+a.total_arca)-(+a.total_detalle))>.005);
+      return `<td class="r ${a||b?'hc':'hx'}" onclick="hCelda('${e.cuit}','${p}')">${a?`<span class="${bad?'err':''}">${NF.format(+a.total_arca)}</span>`:'<span class="mu2">sin cargar</span>'}${b?`<span class="hdot" title="F.931 ${b.secuencia?'Rect. '+b.secuencia:'original'} leído"></span>`+(b.rectificativas?` <span class="hbad" title="${b.rectificativas} rectificativa(s)">R${b.rectificativas}</span>`:''):(a?'<span class="hdot no" title="Sin F.931 presentado o sin leer"></span>':'')}</td>`}).join('');
+      return `<tr><td><b>${pm(p)}</b></td>${tds}<td class="r amt">${NF.format(t)}</td></tr>`}).join('')}
+    <tr class="ht"><td><b>Total</b></td>${D.emps.map(e=>`<td class="r amt">${NF.format(D.per.filter(x=>x.cuit===e.cuit).reduce((a,x)=>a+(+x.total_arca),0))}</td>`).join('')}<td class="r amt">${NF.format(totRet)}</td></tr></tbody></table></div></div>`;
+  const emp=`<div class="sec"><h2>F.931 por empresa · rango elegido</h2><div class="tbl"><table><thead><tr><th>Empresa</th><th class="r">Retenciones (LSD)</th><th class="r">Ingresado F.931</th><th class="r">Ret. aplicadas</th><th>Último F.931</th><th class="r">Saldo ret. futuro</th><th class="r">Con rectif.</th><th>Sin F.931</th></tr></thead><tbody>
+    ${D.emps.map(e=>{const fe=D.f.filter(x=>x.cuit===e.cuit),u=hUltF(D,e.cuit);const sin=D.meses.filter(p=>!D.Fx(e.cuit,p));return `<tr><td>${esc(e.nombre)}</td><td class="r amt">${NF.format(D.per.filter(x=>x.cuit===e.cuit).reduce((a,x)=>a+(+x.total_arca),0))}</td><td class="r amt">${fe.length?NF.format(fe.reduce((a,x)=>a+(+x.total_ingresar),0)):'<span class="mu2">—</span>'}</td><td class="r amt">${fe.length?NF.format(fe.reduce((a,x)=>a+(+x.ret_aplicadas_ss)+(+x.ret_aplicadas_os),0)):'<span class="mu2">—</span>'}</td><td>${u?pm(u.periodo)+(u.secuencia?` · Rect. ${u.secuencia}`:''):'—'}</td><td class="r amt">${u?NF.format(+u.saldo_ret_futuro):'—'}</td><td class="r">${fe.filter(x=>x.rectificativas>0).length||'—'}</td><td class="mu" style="font-size:12.5px">${sin.length?(sin.length>4?sin.length+' meses':sin.map(pm).join(', ')):'—'}</td></tr>`}).join('')}</tbody></table></div></div>`;
+  const ctl=`<div class="sec"><h2>Controles</h2>${dif.length?`<div class="list">${dif.map(([e,p,t,v])=>`<div class="li" onclick="hCelda('${e.cuit}','${p}')"><span class="dot" style="background:var(--er)"></span><div class="t"><b>${esc(e.nombre)} · ${pm(p)}</b><span>${esc(t)}</span></div><span class="amt err">${m$(v)}</span></div>`).join('')}</div>`:`<div class="pc mu" style="font-size:13px">Todo concilia en el rango: el detalle de certificados suma el total de ARCA y las retenciones de Libro de Sueldos coinciden con el F.931 de cada mes.</div>`}</div>`;
+  const cor=HT.corr.length?`<div class="sec"><h2>Últimas corridas</h2><div class="list">${HT.corr.slice(0,6).map(c=>{const r=c.resumen||{};return `<div class="li" style="cursor:default"><div class="t"><b>${fdt(c.fecha)}</b><span>${esc(r.origen||'Bot')} · ${esc(r.periodos||((r.desde||'')+(r.hasta?' a '+r.hasta:'')))} · ${r.empresas||'—'} empresas</span></div></div>`}).join('')}</div></div>`:'';
+  return top+fil+k+mat+emp+ctl+cor;
+}
+function hCorto(n){return String(n||'').replace(/\s*S\.?\s*A\.?\s*$/i,'').replace(/ARGENTINA/i,'').replace(/\s+/g,' ').trim()}
+function hRango(n){const ps=[...HT.per,...HT.f931].map(x=>ym(x.periodo)).sort();if(!ps.length)return;HT.hasta=ps[ps.length-1];if(!n)HT.desde=ps[0];else{const[y,m]=HT.hasta.split('-').map(Number);const t=y*12+(m-1)-(n-1);HT.desde=`${Math.floor(t/12)}-${String(t%12+1).padStart(2,'0')}`}render()}
+
+async function hCelda(cuit,p){const e=hEmpresas().find(x=>x.cuit===cuit)||{nombre:cuit};const a=HT.per.find(x=>x.cuit===cuit&&x.periodo===p),f=HT.f931.find(x=>x.cuit===cuit&&x.periodo===p);
+  const pres=HT.pres.filter(x=>x.cuit===cuit&&x.periodo===p).sort((x,y)=>y.secuencia-x.secuencia);
+  let det=[];if(a){busy(1);try{det=await sbAll('ret_suss',q=>q.eq('cuit',cuit).eq('periodo',p).order('importe',{ascending:false}))}catch(er){fail(er)}finally{busy(0)}}
+  const ag={};det.forEach(d=>{ag[d.cuit_agente]=(ag[d.cuit_agente]||0)+(+d.importe)});
+  const r=(l,v,b)=>`<tr><td>${l}</td><td class="r amt"${b?' style="font-weight:700"':''}>${v==null?'—':m$(v)}</td></tr>`;
+  modal(`<h3>${esc(e.nombre)} · ${pm(p)}</h3>
+  <div class="grid2" style="gap:14px"><div>
+    <div class="hl">Retenciones · Libro de Sueldos</div>${a?`<table class="hk">${r('Total informado ARCA',a.total_arca,1)}${r('Suma del detalle',a.total_detalle)}<tr><td>Certificados</td><td class="r">${a.certificados}</td></tr><tr><td>Leído</td><td class="r mu">${fdt(a.leido)}</td></tr></table>
+      <div class="hl" style="margin-top:12px">Por agente</div><table class="hk">${Object.entries(ag).sort((x,y)=>y[1]-x[1]).map(([c,v])=>`<tr><td>${c}</td><td class="r amt">${m$(v)}</td></tr>`).join('')}</table>`:'<div class="mu">Sin cargar para este mes.</div>'}
+  </div><div>
+    <div class="hl">F.931 · ${f?(f.secuencia?'Rectificativa '+f.secuencia:'Original')+(f.rectificativas?` (${f.rectificativas} rectif.)`:''):'Declaración en línea'}</div>${f?`<table class="hk">${CONC.map(([c,l])=>(+f['c'+c])?r(l,f['c'+c]):'').join('')}${r('Total a ingresar',f.total_ingresar,1)}</table>
+      <div class="hl" style="margin-top:12px">Sección III · Retenciones</div><table class="hk">${r('Saldo período anterior',f.saldo_ret_anterior)}${r('Retenciones del período',f.ret_periodo)}${r('Total retenciones',f.ret_total)}${r('Aplicadas a SS',f.ret_aplicadas_ss)}${r('Aplicadas a OS',f.ret_aplicadas_os)}${r('Saldo a período futuro',f.saldo_ret_futuro,1)}</table>
+      ${f.nomina?`<div class="mu" style="font-size:12.5px;margin-top:8px">Nómina declarada: ${f.nomina} · presentada ${esc(f.fecha_presentacion||'')}</div>`:''}`:'<div class="mu">Sin F.931 presentado o sin cargar (si es el período en curso, todavía no se declaró).</div>'}
+    ${pres.length?`<div class="hl" style="margin-top:12px">Presentaciones</div><table class="hk">${pres.map((x,i)=>`<tr><td>${esc(x.secuencia_txt||('Sec. '+x.secuencia))}${i===0?' <span class="hbad">vigente</span>':''}</td><td class="r mu">${esc(x.fecha||'')} · ${x.empleados||'—'} emp.</td></tr>`).join('')}</table>`:''}
+  </div></div>
+  ${det.length?`<div class="hl" style="margin-top:14px">Certificados (${det.length})</div><div class="tbl" style="max-height:30vh"><table><thead><tr><th>CUIT agente</th><th>Fecha</th><th>Certificado</th><th class="r">Importe</th></tr></thead><tbody>${det.map(d=>`<tr><td>${d.cuit_agente}</td><td>${fd(d.fecha)}</td><td class="mu" style="font-size:12px">${d.certificado}</td><td class="r amt">${NF.format(+d.importe)}</td></tr>`).join('')}</tbody></table></div>`:''}
+  <div class="mf"><button class="btn" style="margin-right:auto" onclick="hExcel('${cuit}','${p}')">⤓ Excel de este mes</button><button class="btn pri" onclick="closeModal()">Cerrar</button></div>`);const mc=document.querySelector('#modal .mc');if(mc){mc.style.maxWidth='1000px';mc.style.width='96vw'}}
+
+async function hClave(){const{data,error}=await sb.rpc('get_ingest_token',{regenerar:false});if(error){fail(error);return}
+  modal(`<h3>Clave para el bot</h3><div class="mu" style="font-size:13px;line-height:1.5;margin-bottom:10px">Pegala una vez en el bot de Retenciones SUSS + F.931, en <b>Destino › Clave de carga</b>. Es la misma clave que usan tus otros lectores: solo permite cargar datos en el tablero, no da acceso a nada más.</div><div style="display:flex;gap:6px"><input id="lk" readonly value="${esc(data)}" style="flex:1;font-family:monospace;font-size:12px"><button class="btn" onclick="copyTxt($('#lk').value)">Copiar</button></div><div class="mf"><button class="btn pri" onclick="closeModal()">Listo</button></div>`)}
+function hAyuda(){modal(`<h3>Retenciones SUSS y F.931 · cómo se usa</h3><div style="font-size:13.5px;line-height:1.6">
+  <b>1. Instalar el bot (una vez).</b> Bajalo con <b>⤓ Bot</b>, descomprimilo y hacé doble clic en <b>INSTALAR.bat</b>. Requiere Python 3.10 o superior.<br>
+  <b>2. Correrlo.</b> Doble clic en <b>INICIAR.bat</b> → <b>Abrir navegador de ARCA</b> → iniciás sesión con tu clave fiscal → <b>Traer empresas</b> → marcás empresas y períodos (por ejemplo <i>07/2025 a 11/2026</i>) → carpeta → <b>Iniciar</b>.<br>
+  <b>3. Qué hace.</b> Para cada empresa: en Libro de Sueldos lee las retenciones de cada período con su detalle (incluye el período en curso); en Declaración en línea abre el último F.931 de cada mes y toma los conceptos, la sección III de retenciones y la cantidad de rectificativas. Controla cada mes y arma el Excel en la carpeta.<br>
+  <b>4. Historial.</b> Si pegaste la <b>clave para el bot</b>, al terminar sube todo acá y se suma al historial. Si un mes ya estaba, se reemplaza por lo último leído. Si no pudo subir, usá <b>Importar corrida</b> con el archivo .json que deja en la carpeta.<br>
+  <b>5. Informe.</b> Acá elegís el rango de meses y las empresas, y bajás el Excel de ese rango. Clic en cualquier celda para ver el detalle del mes.</div><div class="mf"><button class="btn pri" onclick="closeModal()">Cerrar</button></div>`)}
+
+async function hImport(file){if(!file)return;let d;try{d=JSON.parse(await file.text())}catch(e){toast('El archivo no es una corrida válida');return}
+  if(!d||!(d.periodos||d.f931)){toast('El archivo no tiene datos de retenciones ni F.931');return}
+  const{data:tok,error}=await sb.rpc('get_ingest_token',{regenerar:false});if(error){fail(error);return}
+  const cuits=[...new Set([...(d.periodos||[]).map(x=>x.cuit),...(d.f931||[]).map(x=>x.cuit)])];let tot={periodos:0,retenciones:0,f931:0};busy(1);
+  try{for(const c of cuits){const p={periodos:(d.periodos||[]).filter(x=>x.cuit===c),retenciones:(d.retenciones||[]).filter(x=>x.cuit===c),f931:(d.f931||[]).filter(x=>x.cuit===c),presentaciones:(d.presentaciones||[]).filter(x=>x.cuit===c)};
+      if(c===cuits[cuits.length-1])p.corrida=Object.assign({origen:'Importado: '+file.name},d.corrida||{});
+      const{data:r,error:er}=await sb.rpc('ingest_retsuss',{p_token:tok,p_data:p});if(er)throw er;Object.keys(tot).forEach(k=>tot[k]+=r[k]||0)}
+    toast(`Importado: ${tot.periodos} meses de retenciones, ${tot.retenciones} certificados, ${tot.f931} F.931`);HT.desde='';HT.hasta='';await hLoad(true)}catch(e){fail(e)}finally{busy(0)}}
+
+/* Excel del rango (o de una empresa-mes) */
+let XLSXP=null;function hXlsx(){if(window.XLSX)return Promise.resolve();if(!XLSXP)XLSXP=new Promise((ok,ko)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';s.onload=ok;s.onerror=()=>ko(new Error('No pude cargar el generador de Excel'));document.head.appendChild(s)});return XLSXP}
+async function hExcel(cuit,p){busy(1);try{await hXlsx();
+  let D=hDatos();if(cuit){const fc=x=>x.cuit===cuit&&x.periodo===p;D={...D,meses:[p],emps:D.emps.filter(e=>e.cuit===cuit).length?D.emps.filter(e=>e.cuit===cuit):hEmpresas().filter(e=>e.cuit===cuit),per:HT.per.filter(fc),f:HT.f931.filter(fc),pres:HT.pres.filter(fc)};D.P=(c,q)=>D.per.find(x=>x.cuit===c&&x.periodo===q);D.Fx=(c,q)=>D.f.find(x=>x.cuit===c&&x.periodo===q)}
+  if(!D.meses.length||!D.emps.length){toast('Elegí al menos una empresa y un rango');return}
+  const cs=D.emps.map(e=>e.cuit);const det=await sbAll('ret_suss',q=>q.in('cuit',cs).gte('periodo',D.meses[0]).lte('periodo',D.meses[D.meses.length-1]).order('periodo').order('cuit'));
+  const nom=Object.fromEntries(D.emps.map(e=>[e.cuit,e.nombre]));const dt=s=>{if(!s)return null;const[y,m,d]=String(s).slice(0,10).split('-').map(Number);return new Date(y,m-1,d,12)};const r2=v=>v==null||v===''?v:Math.round((+v)*100)/100;
+  const wb=XLSX.utils.book_new();const NFX='#,##0.00;(#,##0.00);"-"';
+  const hoja=(nombre,filas,anchos,fmt)=>{filas=filas.map(f=>f.map(v=>typeof v==='number'?r2(v):v));const ws=XLSX.utils.aoa_to_sheet(filas,{cellDates:true});ws['!cols']=anchos.map(w=>({wch:w}));const rg=XLSX.utils.decode_range(ws['!ref']);for(let R=1;R<=rg.e.r;R++)for(let C=0;C<=rg.e.c;C++){const c=ws[XLSX.utils.encode_cell({r:R,c:C})];if(!c)continue;if(c.t==='n'&&!(fmt&&fmt[C]==='int'))c.z=NFX;if(c.t==='d')c.z=(fmt&&fmt[C]==='mes')?'mm/yyyy':'dd/mm/yyyy'}ws['!autofilter']={ref:XLSX.utils.encode_range({s:{r:0,c:0},e:{r:Math.max(rg.e.r,0),c:rg.e.c}})};XLSX.utils.book_append_sheet(wb,ws,nombre)};
+  const ult={};D.emps.forEach(e=>{ult[e.cuit]=hUltF(D,e.cuit)});
+  const res=[['Empresa','CUIT','Retenciones del rango (LSD)','Certificados','Ingresado F.931','Ret. aplicadas SS+OS','Último F.931','Saldo ret. a período futuro','F.931 con rectificativa','Meses sin F.931']];
+  D.emps.forEach(e=>{const fe=D.f.filter(x=>x.cuit===e.cuit),pe=D.per.filter(x=>x.cuit===e.cuit),u=ult[e.cuit];res.push([e.nombre,e.cuit,pe.reduce((a,x)=>a+(+x.total_arca),0),pe.reduce((a,x)=>a+x.certificados,0),fe.reduce((a,x)=>a+(+x.total_ingresar),0),fe.reduce((a,x)=>a+(+x.ret_aplicadas_ss)+(+x.ret_aplicadas_os),0),u?pm(u.periodo):'',u?+u.saldo_ret_futuro:null,fe.filter(x=>x.rectificativas>0).length,D.meses.filter(q=>!D.Fx(e.cuit,q)).map(pm).join(', ')])});
+  res.push(['Total Grupo','',D.per.reduce((a,x)=>a+(+x.total_arca),0),D.per.reduce((a,x)=>a+x.certificados,0),D.f.reduce((a,x)=>a+(+x.total_ingresar),0),D.f.reduce((a,x)=>a+(+x.ret_aplicadas_ss)+(+x.ret_aplicadas_os),0),'',Object.values(ult).reduce((a,u)=>a+(u?+u.saldo_ret_futuro:0),0),'','']);
+  res.push([]);res.push([`Rango ${pm(D.meses[0])} a ${pm(D.meses[D.meses.length-1])} · generado ${fdt(now())} desde el tablero · Fuente: ARCA (Libro de Sueldos Digital y Declaración en línea)`]);
+  hoja('Resumen',res,[32,15,22,12,20,22,12,24,12,30],{3:'int',8:'int'});
+  const mx=[['Período',...D.emps.map(e=>e.nombre),'Total']];D.meses.forEach(q=>{const v=D.emps.map(e=>{const a=D.P(e.cuit,q);return a?+a.total_arca:null});mx.push([dt(q),...v,v.reduce((a,x)=>a+(x||0),0)])});
+  hoja('Retenciones x Período',mx,[11,...D.emps.map(()=>20),20],{0:'mes'});
+  const fh=[['Empresa','Período','Presentación tomada','Cant. rectificativas','Fecha presentación','Nómina',...CONC.map(c=>c[1]),'Total a ingresar','Saldo ret. período anterior','Retenciones del período','Total retenciones','Aplicadas a SS','Aplicadas a OS','Saldo ret. a período futuro','Ley 27.430 detraído']];
+  D.emps.forEach(e=>D.meses.forEach(q=>{const f=D.Fx(e.cuit,q);if(f)fh.push([e.nombre,dt(q),f.secuencia?'Rect. '+f.secuencia:'Original',f.rectificativas,f.fecha_presentacion,f.nomina,...CONC.map(c=>+f['c'+c[0]]),+f.total_ingresar,+f.saldo_ret_anterior,+f.ret_periodo,+f.ret_total,+f.ret_aplicadas_ss,+f.ret_aplicadas_os,+f.saldo_ret_futuro,+f.ley27430_detraido])}));
+  hoja('F.931 por Concepto',fh,[32,9,12,11,19,9,...CONC.map(()=>15),17,17,17,17,17,17,17,15],{1:'mes',3:'int',5:'int'});
+  const ph=[['Empresa','Período','Secuencia','Presentación','Empleados','Fecha de generación','Vigente']];
+  D.emps.forEach(e=>D.meses.forEach(q=>{const L=D.pres.filter(x=>x.cuit===e.cuit&&x.periodo===q).sort((a,b)=>a.secuencia-b.secuencia);L.forEach((x,i)=>ph.push([e.nombre,dt(q),x.secuencia,x.secuencia_txt,x.empleados,x.fecha,i===L.length-1?'Sí':'']))}));
+  hoja('Presentaciones',ph,[32,9,10,18,11,20,8],{1:'mes',2:'int',4:'int'});
+  const ch=[['Empresa','Período','Retenciones LSD (detalle)','Total informado ARCA (LSD)','Retenciones del período (F.931)','Dif. LSD vs F.931','Estado']];
+  D.emps.forEach(e=>D.meses.forEach(q=>{const a=D.P(e.cuit,q),f=D.Fx(e.cuit,q);if(!a&&!f)return;const d1=a?(+a.total_arca)-(+a.total_detalle):0,d2=a&&f?(+a.total_arca)-(+f.ret_periodo):null;ch.push([e.nombre,dt(q),a?+a.total_detalle:null,a?+a.total_arca:null,f?+f.ret_periodo:null,d2,!a?'Sin dato LSD':Math.abs(d1)>.005?'Revisar detalle':!f?'F.931 pendiente':Math.abs(d2)>.005?'Diferencia':'OK'])}));
+  hoja('Conciliación',ch,[32,9,22,22,22,16,16],{1:'mes'});
+  const dh=[['Empresa','CUIT Empresa','Período','CUIT Agente','Razón Social Agente','Fecha Retención','Nro. Certificado','Importe']];det.forEach(x=>dh.push([nom[x.cuit]||x.empresa,x.cuit,dt(x.periodo),x.cuit_agente,x.razon_agente||'',dt(x.fecha),String(x.certificado),+x.importe]));
+  hoja('Detalle Retenciones',dh,[32,15,9,15,30,13,28,17],{2:'mes'});
+  const ag={};det.forEach(x=>{const k=x.cuit+'|'+x.cuit_agente;ag[k]=ag[k]||{e:nom[x.cuit]||x.empresa,c:x.cuit,a:x.cuit_agente,n:0,v:0};ag[k].n++;ag[k].v+=+x.importe});
+  const te={};Object.values(ag).forEach(z=>te[z.c]=(te[z.c]||0)+z.v);
+  const gh=[['Empresa','CUIT Agente','Cant. Certificados','Importe Total','% s/Empresa']];Object.values(ag).sort((a,b)=>a.e.localeCompare(b.e)||b.v-a.v).forEach(z=>gh.push([z.e,z.a,z.n,z.v,te[z.c]?z.v/te[z.c]:0]));
+  hoja('Por Agente',gh,[32,15,12,20,11],{2:'int'});const wsA=wb.Sheets['Por Agente'];for(let R=1;R<gh.length;R++){const c=wsA[XLSX.utils.encode_cell({r:R,c:4})];if(c)c.z='0.0%'}
+  const nombre=cuit?`Retenciones_F931_${slug(hCorto(nom[cuit]||cuit))}_${ym(p).replace('-','')}.xlsx`:`Retenciones_SUSS_y_F931_${D.meses[0].slice(0,7).replace('-','')}_${D.meses[D.meses.length-1].slice(0,7).replace('-','')}.xlsx`;
+  XLSX.writeFile(wb,nombre,{cellDates:true});toast('Excel generado')}catch(e){fail(e)}finally{busy(0)}}
 
 /* ---------- Informes ---------- */
 V.informes=()=>{
