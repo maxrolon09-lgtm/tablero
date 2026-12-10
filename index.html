@@ -1273,17 +1273,17 @@ V.herramientas=()=>{
   return seg+`<div class="pgrid">${L.map(h=>{let st='';if(h.k==='retsuss'){const ps=HT.per.map(x=>ym(x.periodo)).sort();const u=HT.corr[0];st=HT.err?'<span class="warn">Falta crear las tablas (db/herramientas.sql)</span>':ps.length?`Historial: <b style="color:var(--tx)">${pm(ps[0]+'-01')} a ${pm(ps[ps.length-1]+'-01')}</b> · ${hEmpresas().length} empresas${u?` · última corrida ${fdt(u.fecha)}`:''}`:HT.loaded?'Sin datos todavía: corré el bot o importá una corrida.':'Cargando…'}
     return `<div class="pc" style="display:flex;flex-direction:column;gap:10px"><div style="display:flex;align-items:center;gap:10px"><span style="width:34px;height:34px;border-radius:8px;background:#122038;border:1px solid #23406f;display:inline-flex;align-items:center;justify-content:center;color:var(--ac)">${ICON.herramientas}</span><div class="pt">${esc(h.t)}</div></div>
       <div class="mu" style="font-size:13px;line-height:1.5">${esc(h.d)}</div><div class="mu" style="font-size:12.5px">${st}</div>
-      <div style="display:flex;gap:8px;margin-top:auto"><button class="btn pri" onclick="hOpen('${h.k}')">Abrir</button><a class="btn" href="${h.bot}" download>⤓ Bot</a><button class="btn ghost" onclick="hAyuda()">Cómo se usa</button></div></div>`}).join('')}</div>`;
+      <div style="display:flex;gap:8px;margin-top:auto;flex-wrap:wrap"><button class="btn pri" onclick="hOpen('${h.k}')">Abrir</button><button class="btn" onclick="hBoton()">Botón de Chrome</button><button class="btn ghost" onclick="hAyuda()">Cómo se usa</button></div></div>`}).join('')}</div>`;
 };
 
 function hRetsuss(){
   if(!HT.loaded){hLoad();return `<div class="empty">Cargando historial…</div>`}
   const top=`<div class="filters" style="gap:10px"><button class="btn ghost sm" onclick="HT.tool='';render()">← Herramientas</button><b style="font-size:15px">Retenciones SUSS y F.931</b><div class="sp"></div>
     <label class="btn sm" style="cursor:pointer">⤒ Importar corrida<input type="file" accept=".json,application/json" style="display:none" onchange="hImport(this.files[0]);this.value=''"></label>
-    <a class="btn sm" href="${HERR.ceta[0].bot}" download>⤓ Bot</a><button class="btn sm" onclick="hClave()">Clave para el bot</button><button class="btn sm ghost" onclick="hAyuda()">Cómo se usa</button></div>`;
+    <button class="btn sm" onclick="hBoton()">Botón de Chrome</button><button class="btn sm ghost" onclick="hAyuda()">Cómo se usa</button></div>`;
   if(HT.err)return top+`<div class="empty">No encontré las tablas de Herramientas en la base (${esc(HT.err)}). Hay que correr <b>db/herramientas.sql</b> en Supabase.</div>`;
   const E=hEmpresas();
-  if(!E.length)return top+`<div class="empty">Todavía no hay datos. Corré el bot (botón <b>⤓ Bot</b>) o cargá un archivo con <b>Importar corrida</b>.</div>`;
+  if(!E.length)return top+`<div class="empty">Todavía no hay datos. Usá el <b>Botón de Chrome</b> dentro de ARCA o cargá un archivo con <b>Importar corrida</b>.</div>`;
   const D=hDatos();
   const fil=`<div class="filters"><span class="mu" style="font-size:13px">Desde</span><input type="month" value="${HT.desde}" onchange="hSet('desde',this.value)"><span class="mu" style="font-size:13px">Hasta</span><input type="month" value="${HT.hasta}" onchange="hSet('hasta',this.value)">
     <button class="btn sm ghost" onclick="hRango(1)">Último mes</button><button class="btn sm ghost" onclick="hRango(12)">12 meses</button><button class="btn sm ghost" onclick="hRango(0)">Todo</button><div class="sp"></div>
@@ -1335,12 +1335,22 @@ async function hCelda(cuit,p){const e=hEmpresas().find(x=>x.cuit===cuit)||{nombr
 async function hClave(){const{data,error}=await sb.rpc('get_ingest_token',{regenerar:false});if(error){fail(error);return}
   modal(`<h3>Clave para el bot</h3><div class="mu" style="font-size:13px;line-height:1.5;margin-bottom:10px">Pegala una vez en el bot de Retenciones SUSS + F.931, en <b>Destino › Clave de carga</b>. Es la misma clave que usan tus otros lectores: solo permite cargar datos en el tablero, no da acceso a nada más.</div><div style="display:flex;gap:6px"><input id="lk" readonly value="${esc(data)}" style="flex:1;font-family:monospace;font-size:12px"><button class="btn" onclick="copyTxt($('#lk').value)">Copiar</button></div><div class="mf"><button class="btn pri" onclick="closeModal()">Listo</button></div>`)}
 function hAyuda(){modal(`<h3>Retenciones SUSS y F.931 · cómo se usa</h3><div style="font-size:13.5px;line-height:1.6">
-  <b>1. Instalar el bot (una vez).</b> Bajalo con <b>⤓ Bot</b>, descomprimilo y hacé doble clic en <b>INSTALAR.bat</b>. Requiere Python 3.10 o superior.<br>
-  <b>2. Correrlo.</b> Doble clic en <b>INICIAR.bat</b> → <b>Abrir navegador de ARCA</b> → iniciás sesión con tu clave fiscal → <b>Traer empresas</b> → marcás empresas y períodos (por ejemplo <i>07/2025 a 11/2026</i>) → carpeta → <b>Iniciar</b>.<br>
-  <b>3. Qué hace.</b> Para cada empresa: en Libro de Sueldos lee las retenciones de cada período con su detalle (incluye el período en curso); en Declaración en línea abre el último F.931 de cada mes y toma los conceptos, la sección III de retenciones y la cantidad de rectificativas. Controla cada mes y arma el Excel en la carpeta.<br>
-  <b>4. Historial.</b> Si pegaste la <b>clave para el bot</b>, al terminar sube todo acá y se suma al historial. Si un mes ya estaba, se reemplaza por lo último leído. Si no pudo subir, usá <b>Importar corrida</b> con el archivo .json que deja en la carpeta.<br>
-  <b>5. Informe.</b> Acá elegís el rango de meses y las empresas, y bajás el Excel de ese rango. Clic en cualquier celda para ver el detalle del mes.</div><div class="mf"><button class="btn pri" onclick="closeModal()">Cerrar</button></div>`)}
+  <b>No se instala nada.</b> Todo arranca desde este tablero, en cualquier PC con Chrome.<br>
+  <b>1. Botón (una vez por PC).</b> Apretá <b>Botón de Chrome</b> y arrastrá el botón azul a la barra de favoritos. Si usás Chrome con tu cuenta, el favorito aparece solo en tus otras PCs.<br>
+  <b>2. ARCA.</b> Iniciá sesión con tu clave fiscal y desde el portal entrá a <b>Libro de Sueldos Digital</b> y a <b>Declaración en línea</b> (se abren en pestañas; no hace falta elegir empresa).<br>
+  <b>3. Correr.</b> En la pestaña de Libro de Sueldos apretá el favorito <b>Ceta · Retenciones ARCA</b>. Elegí empresas y períodos (por ejemplo <i>07/2025 a 11/2026</i>) y apretá <b>Iniciar</b>. Trabaja solo: cambia de empresa, recorre los períodos, lee cada F.931 y controla cada mes. No cierres esa pestaña mientras corre.<br>
+  <b>4. Tablero.</b> Cada empresa que termina se sube acá y se suma al historial (si un mes ya estaba, se reemplaza por lo último leído). Si ARCA corta la sesión, volvés a entrar y apretás el botón: las empresas terminadas quedan destildadas.<br>
+  <b>5. Informe.</b> Acá elegís meses y empresas y bajás el <b>Excel del rango</b>. Clic en una celda para ver el detalle del mes.<br>
+  <span class="mu" style="font-size:12.5px">Alternativa: <a href="${HERR.ceta[0].bot}" download>versión instalable del bot</a> (Python), por si alguna vez la necesitás · <a onclick="hClave()">clave para esa versión</a>.</span></div><div class="mf"><button class="btn pri" onclick="closeModal()">Cerrar</button></div>`)}
 
+async function hBoton(){busy(1);let code,tok;try{const r=await fetch('herramientas/arca-retenciones.js',{cache:'no-store'});if(!r.ok)throw new Error('No encontré el script del botón');code=await r.text();const{data,error}=await sb.rpc('get_ingest_token',{regenerar:false});if(error)throw error;tok=data}catch(e){fail(e);return}finally{busy(0)}
+  const cfg={token:tok,sb:SB_URL,key:SB_KEY,tablero:location.origin+location.pathname};
+  const href='javascript:'+encodeURIComponent('(function(){window.__CETA_RET='+JSON.stringify(cfg)+';'+code+'})();void 0');
+  modal(`<h3>Botón de Chrome · Retenciones ARCA</h3><div style="font-size:13.5px;line-height:1.6">Arrastrá este botón a la <b>barra de favoritos</b> de Chrome (si no la ves: <b>Ctrl + Shift + B</b>). Se hace una sola vez por PC; con Chrome sincronizado aparece en todas.</div>
+  <div style="text-align:center;margin:18px 0"><a id="hbm" class="btn pri" style="font-size:15px;padding:10px 18px;cursor:grab" onclick="event.preventDefault();toast('Arrastralo a la barra de favoritos')">⭐ Ceta · Retenciones ARCA</a></div>
+  <div class="mu" style="font-size:12.5px;line-height:1.55">Uso: iniciá sesión en ARCA, entrá a <b>Libro de Sueldos Digital</b> y a <b>Declaración en línea</b> desde el portal, y en la pestaña de Libro de Sueldos apretá el favorito. El botón ya trae la clave para subir al tablero: no la compartas. Si alguna vez regenerás la clave, volvé a arrastrar el botón.</div>
+  <div class="mf"><button class="btn" style="margin-right:auto" onclick="navigator.clipboard.writeText(window._hbm||'').then(()=>toast('Código copiado'),()=>toast('No se pudo copiar'))">Copiar código</button><button class="btn pri" onclick="closeModal()">Listo</button></div>`);
+  window._hbm=href;const a=$('#hbm');if(a){a.href=href;a.setAttribute('draggable','true')}}
 async function hImport(file){if(!file)return;let d;try{d=JSON.parse(await file.text())}catch(e){toast('El archivo no es una corrida válida');return}
   if(!d||!(d.periodos||d.f931)){toast('El archivo no tiene datos de retenciones ni F.931');return}
   const{data:tok,error}=await sb.rpc('get_ingest_token',{regenerar:false});if(error){fail(error);return}
