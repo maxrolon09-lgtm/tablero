@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Ceta · Herramientas ARCA",
   "short_name": "Ceta ARCA",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Lee retenciones SUSS (Libro de Sueldos) y F.931 (Declaración en línea) con tu sesión de ARCA y las sube a tu tablero. Solo lectura.",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAgw7nTeCxRL7FIploHyZRmDjTdRDseWdGocEjvNCJbZFp7FKc46AlQVZCZFfJNhGyMBpIXKdAuD3Fu8h5PblzRpgftCtpruQ4/3GWcjJ/mPw3qjpYZ0boppUoey1Wpyge6FrXrcU7U9syDd3gow9HDkK7RiH727qnAOKRrV7KHQMo4CT0wRKZ3aoHHhbqYr41Im29gRM31wB5NzfED//wj4b4xr6QNCV15WBwGQ/mNEsMUmweIEDVZNc6WzMgZK5wr2MHLGMqv304BfMVd2buX6f04VwpjymO4SHPmiAFogFejHMoBbJuh59QXta7FMjyJhucG1iT94MzPoHhbymFWwIDAQAB",
   "icons": { "48": "icon48.png", "128": "icon128.png" },
