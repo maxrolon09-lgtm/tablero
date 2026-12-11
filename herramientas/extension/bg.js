@@ -81,25 +81,23 @@ async function clicEnPortal(tabId, nombre) {
   });
   return r && r.result;
 }
-/* El portal no tiene links comunes: al hacer clic pide un permiso (token/sign) y recién después abre la pestaña
-   con un formulario target=_blank. Chrome bloquea esa ventana si el clic no lo hizo una persona. Por eso tomamos
-   el permiso que arma el portal y abrimos nosotros la pestaña (página propia de la extensión que lo envía). */
-const PAYLOADS = new Map();
-async function capturarPermiso(portalId, nombre) {
+/* El portal no tiene links comunes: al hacer clic pide un permiso y después abre el servicio en una ventana nueva,
+   que Chrome bloquea si el clic no lo hizo una persona. Probado en ARCA real: si el mismo formulario se envía en la
+   misma pestaña, entra sin problema. Entonces: abrimos una pestaña nueva del portal, hacemos clic ahí y el servicio
+   se abre en esa misma pestaña. */
+async function clicMismaPestana(tabId, nombre) {
   const [r] = await chrome.scripting.executeScript({
-    target: { tabId: portalId }, world: 'MAIN',
+    target: { tabId }, world: 'MAIN',
     func: (nombre) => {
-      window.__cetaCap = null;
       if (!window.__cetaHook) {
         window.__cetaHook = 1;
-        const tomar = (f) => ({ action: f.action, method: (f.method || 'post').toLowerCase(), campos: [...f.elements].filter(e => e.name).map(e => [e.name, e.value]) });
         const sub = HTMLFormElement.prototype.submit, rsub = HTMLFormElement.prototype.requestSubmit, wo = window.open;
-        HTMLFormElement.prototype.submit = function () { if (window.__cetaArmado) { window.__cetaArmado = false; window.__cetaCap = tomar(this); return; } return sub.call(this); };
-        if (rsub) HTMLFormElement.prototype.requestSubmit = function (b) { if (window.__cetaArmado) { window.__cetaArmado = false; window.__cetaCap = tomar(this); return; } return rsub.call(this, b); };
-        window.open = function (u, n, f) { if (window.__cetaArmado && u) { window.__cetaArmado = false; window.__cetaCap = { url: new URL(u, location.href).href }; return null; } return wo.call(window, u, n, f); };
-        document.addEventListener('submit', e => { if (window.__cetaArmado) { e.preventDefault(); window.__cetaArmado = false; window.__cetaCap = tomar(e.target); } }, true);
+        HTMLFormElement.prototype.submit = function () { this.target = '_self'; return sub.call(this); };
+        if (rsub) HTMLFormElement.prototype.requestSubmit = function (b) { this.target = '_self'; return rsub.call(this, b); };
+        window.open = function (u, n, f) { if (u) { location.assign(u); return window; } return wo.call(window, u, n, f); };
+        document.addEventListener('submit', e => { if (e.target) e.target.target = '_self'; }, true);
+        document.addEventListener('click', e => { const a = e.target.closest && e.target.closest('a[target]'); if (a) a.target = '_self'; }, true);
       }
-      window.__cetaArmado = true;
       const re = new RegExp(nombre, 'i');
       const cand = [...document.querySelectorAll('a,button,h1,h2,h3,h4,span,div,p')].filter(e => re.test((e.textContent || '').trim()) && (e.textContent || '').trim().length < 60);
       cand.sort((a, b) => (a.textContent || '').length - (b.textContent || '').length);
@@ -107,33 +105,28 @@ async function capturarPermiso(portalId, nombre) {
         const c = e.closest('a,button,[role=button],[onclick]') || e;
         if (c && c.offsetParent !== null) { c.click(); return true; }
       }
-      window.__cetaArmado = false;
       return false;
     },
     args: [nombre]
   });
-  if (!r || !r.result) return null;
-  const t0 = Date.now();
-  while (Date.now() - t0 < 25000) {
-    await esperar(400);
-    const [c] = await chrome.scripting.executeScript({ target: { tabId: portalId }, world: 'MAIN', func: () => window.__cetaCap });
-    if (c && c.result) return c.result;
-  }
-  return null;
+  return r && r.result;
 }
-async function abrirServicio(nombre, etiqueta, re, portalId) {
+async function abrirServicio(nombre, etiqueta, re, portalUrl, portalId) {
   const ya = await buscarTab(re);
   if (ya) { try { await chrome.tabs.remove(ya.id); } catch (e) { } }
   log(`Entrando a ${etiqueta}…`);
-  let cap = null;
-  try { cap = await capturarPermiso(portalId, nombre); } catch (e) { cap = null; }
-  if (cap && cap.url) await chrome.tabs.create({ url: cap.url, active: false });
-  else if (cap && cap.action) {
-    const id = Math.random().toString(36).slice(2);
-    PAYLOADS.set(id, cap);
-    await chrome.tabs.create({ url: chrome.runtime.getURL('abrir.html#' + id), active: false });
+  const tab = await chrome.tabs.create({ url: portalUrl, active: false });
+  let ok = false;
+  for (let i = 0; i < 40 && !ok; i++) {             // el portal tarda en mostrar los servicios
+    await esperar(750);
+    if (JOB.cancelar) throw new Error('Detenido');
+    const t = await chrome.tabs.get(tab.id).catch(() => null);
+    if (!t) break;
+    if (re.test(t.url || '')) { ok = true; break; }
+    if (t.status !== 'complete' || !URLS.portal.test(t.url || '')) continue;
+    ok = await clicMismaPestana(tab.id, nombre).catch(() => false);
   }
-  let t = await esperarTab(re, 45000);
+  let t = ok ? await esperarTab(re, 45000) : null;
   if (!t) {
     estado('necesito', { mensaje: `No pude abrir ${etiqueta} desde el portal. Abrilo vos desde el portal de ARCA: el bot sigue solo.` });
     log(`No pude abrir ${etiqueta}. Abrilo vos desde el portal de ARCA; el bot sigue apenas lo detecte.`, 'wa');
@@ -185,10 +178,10 @@ async function ejecutar(P) {
   log('Sesión de ARCA detectada.', 'ok');
   estado('preparando', { mensaje: 'Entrando a Libro de Sueldos y Declaración en línea…' });
   await esperar(1200);
-  await abrirServicio('^\\s*Libro de Sueldos Digital\\s*$', 'Libro de Sueldos', URLS.lsd, portal.id);
+  await abrirServicio('^\\s*Libro de Sueldos Digital\\s*$', 'Libro de Sueldos', URLS.lsd, portal.url, portal.id);
   if (P.f931) {
     await esperar(800);
-    await abrirServicio('^\\s*Declaraci[oó]n en l[ií]nea\\s*$', 'Declaración en línea', URLS.dj, portal.id);
+    await abrirServicio('^\\s*Declaraci[oó]n en l[ií]nea\\s*$', 'Declaración en línea', URLS.dj, portal.url, portal.id);
   }
   const lsd = await pestanaLectora(P);
   JOB.tabLsd = lsd.id;
@@ -200,7 +193,6 @@ async function ejecutar(P) {
 
 /* ── mensajes del lector (dentro de ARCA) ── */
 chrome.runtime.onMessage.addListener((m, sender, responder) => {
-  if (m && m.t === 'permiso') { const x = PAYLOADS.get(m.id); PAYLOADS.delete(m.id); responder(x || null); return; }
   if (!JOB || !m || !sender.tab || sender.tab.id !== JOB.tabLsd) return;
   if (m.t === 'log') log(m.msg, m.n);
   if (m.t === 'empresas') { JOB.empresas = m.lista.map(e => ({ cuit: e.cuit, razon: e.razon, estado: 'pendiente' })); JOB.total = m.lista.length; enviar({ t: 'estado', job: resumen() }); }
