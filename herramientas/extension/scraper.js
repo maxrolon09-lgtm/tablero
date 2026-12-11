@@ -7,6 +7,7 @@
 
   const O = location.origin;
   const URL_LSD = O + '/librodesueldos/app/login/IndexContribuyente.aspx';
+  const URL_PERIODOS = O + '/LibrodeSueldos/app/Contribuyente/LibroSueldos/Periodos.aspx';
   const URL_DJ = O + '/djproforma/app/login/checkIngreso.aspx';
   const URL_GRILLA = O + '/djproforma/app/consultar/dj_generadas.aspx';
   const URL_F931 = O + '/djproforma/app/consultar/ver_formulario.aspx';
@@ -81,29 +82,36 @@
     return [...r.doc.getElementById('ddlCUIT').options].map(o => ({ cuit: o.value.replace(/\D/g, ''), razon: o.text.split(' - ').slice(1).join(' - ').trim() || o.text.trim() }))
       .filter(e => e.cuit.length === 11);
   }
+  /* ARCA muestra los períodos de a uno por página (del más nuevo al más viejo) y se pasa de página con ?p=N&t=TOTAL.
+     Se puede elegir empresa UNA sola vez por entrada: el coordinador vuelve a entrar desde el portal para cada empresa. */
   async function lsdRetenciones(cuit, razon, claves) {
     const ini = await lsdIndice();
     const fd = campos(ini.doc);
     fd.set('ddlCUIT', cuit);
     const b = ini.doc.getElementById('btnAceptar'); fd.set(b && b.name ? b.name : 'btnAceptar', (b && b.value) || 'Aceptar');
     let pg = await post(ini, fd);
-    if (!pg.doc.querySelector('a[id$="_LinkButton1"]') && !/Mostrando p[aá]gina/i.test(pg.html)) throw new Error('Libro de Sueldos no mostró la lista de períodos ' + diag(pg));
-    const desde = claves[0], set = new Set(claves), res = {}, vistas = new Set();
-    for (let vuelta = 0; vuelta < 80 && !CANCELAR; vuelta++) {
-      const txt = pg.doc.body ? pg.doc.body.textContent : '';
+    const esPeriodos = x => x.doc.querySelector('a[id$="_LinkButton1"]') || /Mostrando p[aá]gina/i.test(x.html);
+    if (!esPeriodos(pg)) pg = await get(URL_PERIODOS);   // ARCA muestra primero la pantalla de inicio
+    if (!esPeriodos(pg)) throw new Error('Libro de Sueldos no mostró la lista de períodos ' + diag(pg));
+    const p0 = (pg.doc.body ? pg.doc.body.textContent : '').replace(/\s+/g, ' ').match(/Mostrando p[aá]gina\s*(\d+)\s*de\s*(\d+)/);
+    if (p0 && +p0[1] !== 1) pg = await get(`${URL_PERIODOS}?p=1&t=${p0[2]}`);   // ARCA recuerda la última página vista: volver a la 1
+    const desde = claves[0], set = new Set(claves), res = {}, vistos = new Set();
+    let fondo = false, p = 1, total = 1;
+    for (let vuelta = 0; vuelta < 400 && !CANCELAR; vuelta++) {
+      const txt = (pg.doc.body ? pg.doc.body.textContent : '').replace(/\s+/g, ' ');
       const cu = (txt.match(/CUIT:\s*(\d{11})/) || [])[1];
       if (cu && cu !== cuit) throw new Error(`Libro de Sueldos quedó en el CUIT ${fcuit(cu)} en lugar de ${fcuit(cuit)}`);
       const pag = txt.match(/Mostrando p[aá]gina\s*(\d+)\s*de\s*(\d+)/) || [];
-      if (pag[1] && vistas.has(pag[1])) break;
-      vistas.add(pag[1]);
+      if (pag[1]) { if (+pag[1] !== p) throw new Error(`No pude pasar a la página ${p} de períodos (ARCA mostró la ${pag[1]})`); total = +pag[2]; }
       let minimo = null;
+      for (const m of txt.matchAll(/(\d{2}\/\d{4})\s*Agregar Liquidaci/g)) { const k = keyPer(m[1]); vistos.add(k); minimo = minimo === null ? k : Math.min(minimo, k); }
       for (const a of pg.doc.querySelectorAll('a[id$="_LinkButton1"]')) {
         let el = a, per = '';
         for (let i = 0; i < 14 && el; i++) { el = el.parentElement; const m = el && (el.textContent || '').match(/(?<![\d\/])(\d{2})\/(\d{4})(?!\/)/); if (m) { per = m[1] + '/' + m[2]; break; } }
         if (!per) continue;
         const k = keyPer(per);
-        minimo = minimo === null ? k : Math.min(minimo, k);
-        if (!set.has(k) || CANCELAR) continue;
+        vistos.add(k); minimo = minimo === null ? k : Math.min(minimo, k);
+        if (!set.has(k) || k in res || CANCELAR) continue;
         const f2 = campos(pg.doc); f2.set('__EVENTTARGET', destino(a)); f2.set('__EVENTARGUMENT', '');
         const r = await post(pg, f2);
         const t = r.doc.body ? r.doc.body.textContent : '';
@@ -121,14 +129,13 @@
         log(`${razon} · ${per}: ${filas.length} certificados, ${ar(tot)}` + (dif ? ` · ¡el detalle suma ${ar(det)}!` : ''), dif ? 'wa' : 'ok');
         await esperar(150);
       }
-      if (minimo === null || minimo <= desde || (pag[2] && +pag[1] >= +pag[2])) break;
-      const nx = pg.doc.getElementById('ctl00_ContentPlaceHolder1_next_page');
-      if (!nx) break;
-      const f3 = campos(pg.doc); f3.set('__EVENTTARGET', destino(nx)); f3.set('__EVENTARGUMENT', '');
-      pg = await post(pg, f3);
-      await esperar(150);
+      if (minimo !== null && minimo <= desde) { fondo = true; break; }
+      if (p >= total) { fondo = true; break; }
+      p++;
+      pg = await get(`${URL_PERIODOS}?p=${p}&t=${total}`);
+      await esperar(120);
     }
-    return res;
+    return { res, vistos, fondo };
   }
 
   /* ───────── Declaración en línea ───────── */
@@ -138,7 +145,8 @@
     if (!s) throw new Error('Declaración en línea no mostró la selección de empresa ' + diag(r));
     const fd = campos(r.doc);
     fd.set(s.name, cuit);
-    const b = r.doc.getElementById('ctl00_ContentPlaceHolder1_btnAceptar'); if (b && b.name) fd.set(b.name, b.value || 'Aceptar');
+    const b = r.doc.getElementById('ctl00_ContentPlaceHolder1_btnAceptar');
+    if (b && b.name) { if ((b.type || '').toLowerCase() === 'image') { fd.set(b.name + '.x', '12'); fd.set(b.name + '.y', '9'); } else fd.set(b.name, b.value || 'Aceptar'); }   // en ARCA el botón es una imagen
     let x = await post(r, fd);
     for (let i = 0; i < 2 && /avisoinicial/i.test(x.url); i++) {
       const a = [...x.doc.querySelectorAll('input')].find(e => /ceptar/i.test((e.id || '') + (e.value || '') + (e.getAttribute('src') || '')));
@@ -155,6 +163,12 @@
       const tds = d.closest('tr') ? [...d.closest('tr').children].map(td => td.textContent.replace(/\s+/g, ' ').trim()) : [];
       return { periodo: m[1], sec: m[2], secTxt: tds[0] || '', cant: tds[2] || '', fecha: tds[3] || '' };
     }).filter(Boolean);
+  }
+  async function djEmpresas() {
+    const r = await get(URL_DJ);
+    const s = r.doc.getElementById('ctl00_ContentPlaceHolder1_ddlCUIT');
+    if (!s) throw new Error('Declaración en línea no mostró la selección de empresa ' + diag(r));
+    return [...s.options].map(o => ({ cuit: o.value.replace(/\D/g, ''), razon: o.text.split(' - ').slice(1).join(' - ').trim() || o.text.trim() })).filter(e => e.cuit.length === 11);
   }
   function leerF931(t) {
     t = t.replace(/[ \t\r]+/g, ' ');
@@ -184,67 +198,60 @@
     return leerF931(textoVisible(r.doc));
   }
 
-  /* ───────── corrida ───────── */
-  async function correr(P) {
+  /* ───────── una tarea por vez (la pide el coordinador de la extensión) ───────── */
+  const EXCLUIDA = e => e.cuit === '30538470895' || /TRADIMEX/i.test(e.razon);   // Tradimex no se lee nunca
+  async function una(P) {
     CANCELAR = false;
-    const claves = P.claves;
     try {
-      const todas = await lsdEmpresas();
-      const pedidas = P.cuits && P.cuits.length ? todas.filter(e => P.cuits.includes(e.cuit)) : todas;
-      const faltan = (P.cuits || []).filter(c => !todas.some(e => e.cuit === c));
-      if (faltan.length) log(`Tu clave no tiene acceso a: ${faltan.map(fcuit).join(', ')}`, 'wa');
-      if (!pedidas.length) throw new Error('Ninguna de las empresas elegidas está disponible con esta clave.');
-      enviar({ t: 'empresas', lista: pedidas });
-      log(`Empresas a procesar: ${pedidas.length} · períodos ${perKey(claves[0])} a ${perKey(claves[claves.length - 1])}`);
-      for (const [i, e] of pedidas.entries()) {
-        if (CANCELAR) break;
-        enviar({ t: 'empresa_inicio', cuit: e.cuit, razon: e.razon, i, n: pedidas.length });
-        const R = { cuit: e.cuit, razon: e.razon, ret: {}, f931: {}, pres: {}, error: '' };
-        try {
-          if (P.ret) {
-            log(`Libro de Sueldos · ${e.razon}`, 'h');
-            R.ret = await lsdRetenciones(e.cuit, e.razon, claves);
-            const sin = claves.filter(k => !(k in R.ret));
-            if (sin.length) log(`${e.razon}: Libro de Sueldos no tiene ${sin.map(perKey).join(', ')}`, 'wa');
+      if (P.modo === 'lista') return { lista: (P.fase === 'dj' ? await djEmpresas() : await lsdEmpresas()).filter(e => !EXCLUIDA(e)) };
+      const claves = P.claves, e = { cuit: P.cuit, razon: P.razon };
+      const R = { cuit: e.cuit, razon: e.razon, ret: {}, f931: {}, pres: {}, error: '' };
+      try {
+        if (P.fase === 'lsd') {
+          log(`Libro de Sueldos · ${e.razon}`, 'h');
+          const L = await lsdRetenciones(e.cuit, e.razon, claves);
+          R.ret = L.res;
+          const sin = claves.filter(k => !(k in R.ret));
+          const noExiste = sin.filter(k => L.fondo && !L.vistos.has(k)), noLei = sin.filter(k => !noExiste.includes(k));
+          if (noExiste.length) log(`${e.razon}: ARCA no tiene cargado ${noExiste.map(perKey).join(', ')} en Libro de Sueldos`, 'wa');
+          if (noLei.length) { log(`${e.razon}: no pude leer ${noLei.map(perKey).join(', ')}`, 'er'); R.error = 'Faltan meses sin leer'; }
+        } else {
+          log(`Declaración en línea · ${e.razon}`, 'h');
+          const filas = await djEntrar(e.cuit);
+          const porPer = {};
+          filas.forEach(f => (porPer[+f.periodo] = porPer[+f.periodo] || []).push(f));
+          const rt = (P.retTot || {})[e.cuit] || {};
+          for (const k of claves) {
+            if (CANCELAR) break;
+            const L = (porPer[k] || []).sort((a, b) => +a.sec - +b.sec);
+            if (!L.length) continue;
+            R.pres[k] = L.map(f => ({ secuencia: +f.sec, secuencia_txt: f.secTxt, empleados: +(f.cant.replace(/\D/g, '')) || null, fecha: f.fecha }));
+            const u = L[L.length - 1];
+            const d = await djF931(e.cuit, u.periodo, u.sec);
+            Object.assign(d, { secuencia: +u.sec, rectificativas: L.length - 1, fecha_presentacion: u.fecha });
+            R.f931[k] = d;
+            const lsd = k in rt ? rt[k] : null;
+            const dif = lsd != null && Math.abs(lsd - d.ret_periodo) > 0.005;
+            log(`${e.razon} · ${perKey(k)} (${+u.sec ? 'Rect. ' + +u.sec : 'Original'}${L.length > 1 ? ', ' + (L.length - 1) + ' rectif.' : ''}): ingresa ${ar(d.total_ingresar)} · saldo ret. futuro ${ar(d.saldo_ret_futuro)}` +
+              (lsd == null ? '' : dif ? ` · ¡retenciones difieren de Libro de Sueldos por ${ar(lsd - d.ret_periodo)}!` : ' · retenciones = Libro de Sueldos'), dif ? 'wa' : 'ok');
+            await esperar(200);
           }
-          if (P.f931 && !CANCELAR) {
-            log(`Declaración en línea · ${e.razon}`, 'h');
-            const filas = await djEntrar(e.cuit);
-            const porPer = {};
-            filas.forEach(f => (porPer[+f.periodo] = porPer[+f.periodo] || []).push(f));
-            for (const k of claves) {
-              if (CANCELAR) break;
-              const L = (porPer[k] || []).sort((a, b) => +a.sec - +b.sec);
-              if (!L.length) continue;
-              R.pres[k] = L.map(f => ({ secuencia: +f.sec, secuencia_txt: f.secTxt, empleados: +(f.cant.replace(/\D/g, '')) || null, fecha: f.fecha }));
-              const u = L[L.length - 1];
-              const d = await djF931(e.cuit, u.periodo, u.sec);
-              Object.assign(d, { secuencia: +u.sec, rectificativas: L.length - 1, fecha_presentacion: u.fecha });
-              R.f931[k] = d;
-              const lsd = R.ret[k] ? R.ret[k].total_arca : null;
-              const dif = lsd != null && Math.abs(lsd - d.ret_periodo) > 0.005;
-              log(`${e.razon} · ${perKey(k)} (${+u.sec ? 'Rect. ' + +u.sec : 'Original'}${L.length > 1 ? ', ' + (L.length - 1) + ' rectif.' : ''}): ingresa ${ar(d.total_ingresar)} · saldo ret. futuro ${ar(d.saldo_ret_futuro)}` +
-                (lsd == null ? '' : dif ? ` · ¡retenciones difieren de Libro de Sueldos por ${ar(lsd - d.ret_periodo)}!` : ' · retenciones = Libro de Sueldos'), dif ? 'wa' : 'ok');
-              await esperar(200);
-            }
-            const sinF = claves.filter(k => !porPer[k]);
-            if (sinF.length) log(`${e.razon}: sin F.931 presentado para ${sinF.map(perKey).join(', ')}`);
-          }
-        } catch (x) {
-          if (x instanceof Sesion) throw x;
-          R.error = x.message;
-          log(`${e.razon}: ${x.message}`, 'er');
+          const sinF = claves.filter(k => !porPer[k]);
+          if (sinF.length) log(`${e.razon}: sin F.931 presentado para ${sinF.map(perKey).join(', ')}`);
         }
-        enviar({ t: 'empresa', datos: R, ultima: i === pedidas.length - 1 || CANCELAR });
+      } catch (x) {
+        if (x instanceof Sesion) throw x;
+        R.error = x.message;
+        log(`${e.razon}: ${x.message}`, 'er');
       }
-      enviar({ t: 'fin', cancelado: CANCELAR });
+      return { R };
     } catch (x) {
-      enviar({ t: 'error', sesion: x instanceof Sesion, msg: x instanceof Sesion ? 'ARCA cerró la sesión.' : x.message });
+      return { sesion: x instanceof Sesion, error: x.message };
     }
   }
 
   chrome.runtime.onMessage.addListener((m, s, resp) => {
-    if (m && m.cmd === 'correr') { correr(m.params); resp({ ok: true }); }
+    if (m && m.cmd === 'una') { una(m.p).then(resp); return true; }
     if (m && m.cmd === 'detener') { CANCELAR = true; resp({ ok: true }); }
   });
 })();

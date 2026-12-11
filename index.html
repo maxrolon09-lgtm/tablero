@@ -1268,7 +1268,8 @@ async function hLoad(force){if(HT.loading||(HT.loaded&&!force))return;HT.loading
     const ps=[...a.map(x=>ym(x.periodo)),...b.map(x=>ym(x.periodo))].sort();
     if(!HT.desde&&ps.length){HT.hasta=ps[ps.length-1];HT.desde=ps[0]}
   }catch(e){HT.err=e.message||String(e);console.error(e)}finally{HT.loaded=true;HT.loading=false;busy(0);if(VIEW==='herramientas')render()}}
-function hEmpresas(){const m=new Map();[...HT.per,...HT.f931].forEach(x=>{if(!m.has(x.cuit))m.set(x.cuit,x.empresa||x.cuit)});return[...m.entries()].map(([cuit,nombre])=>({cuit,nombre})).sort((a,b)=>a.nombre.localeCompare(b.nombre))}
+const H_EMP_BASE=[['30-68514077-9','EMPLEOS TEMPORARIOS S.A.'],['30-69321104-9','SKYNDE S.A.'],['30-70868430-5','RED NOVA S.A.'],['30-71632932-8','HR AGRO S.A.'],['30-71672291-7','METRO SERVICIOS S.A.'],['30-71751555-9','METROYAGE COMPLET S.A.'],['30-71790672-8','STRATEGIC MINDS ARGENTINA S.A.'],['30-71864644-4','HEAD TALENT S.A.'],['30-71864699-1','PEOPLE CONECTAR S.A.']];
+function hEmpresas(){const m=new Map(H_EMP_BASE);[...HT.per,...HT.f931].forEach(x=>{if(!m.has(x.cuit))m.set(x.cuit,x.empresa||x.cuit)});return[...m.entries()].map(([cuit,nombre])=>({cuit,nombre})).sort((a,b)=>a.nombre.localeCompare(b.nombre))}
 function hMeses(){const out=[];if(!HT.desde||!HT.hasta)return out;let[y,m]=HT.desde.split('-').map(Number);const[yh,mh]=HT.hasta.split('-').map(Number);let n=0;while((y<yh||(y===yh&&m<=mh))&&n<120){out.push(`${y}-${String(m).padStart(2,'0')}-01`);m++;if(m>12){m=1;y++}n++}return out}
 const hSel=c=>!HT.emps||HT.emps.has(c);
 function hTogEmp(c){const all=hEmpresas().map(e=>e.cuit);if(!HT.emps)HT.emps=new Set(all);if(HT.emps.has(c))HT.emps.delete(c);else HT.emps.add(c);if(HT.emps.size===all.length)HT.emps=null;render()}
@@ -1363,7 +1364,7 @@ async function hImport(file){if(!file)return;let d;try{d=JSON.parse(await file.t
     toast(`Importado: ${tot.periodos} meses de retenciones, ${tot.retenciones} certificados, ${tot.f931} F.931`);HT.desde='';HT.hasta='';await hLoad(true)}catch(e){fail(e)}finally{busy(0)}}
 
 /* Extensión Ceta · Herramientas ARCA: conexión, ejecución y avance en vivo */
-const EXT_ID='ddabnoggneglnjboehaociibaeeoojon',EXT_VER='1.0.2',EXT_ZIP='herramientas/Ceta-Herramientas-ARCA.zip';
+const EXT_ID='ddabnoggneglnjboehaociibaeeoojon',EXT_VER='1.0.6',EXT_ZIP='herramientas/Ceta-Herramientas-ARCA.zip';
 let XP=null;const HRUN={job:null,log:[],ver:null};
 const verNum=v=>String(v||'0').split('.').reduce((a,x)=>a*1000+(+x||0),0);
 function extConectar(){return new Promise(ok=>{if(XP)return ok(true);const cr=window.chrome&&window.chrome.runtime;if(!cr||!cr.connect)return ok(false);let p,listo=false;try{p=cr.connect(EXT_ID)}catch(e){return ok(false)}
