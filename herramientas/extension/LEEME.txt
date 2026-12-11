@@ -1,0 +1,11 @@
+Ceta · Herramientas ARCA (extensión de Chrome)
+
+Instalación (una vez por PC, 2 minutos):
+1. Descomprimí este archivo en una carpeta que no vayas a borrar (por ejemplo Documentos\Ceta-ARCA).
+2. En Chrome abrí chrome://extensions
+3. Activá "Modo de desarrollador" (arriba a la derecha).
+4. Apretá "Cargar descomprimida" y elegí la carpeta.
+5. Volvé al tablero y apretá "Ya la instalé".
+
+Uso: desde el tablero (Herramientas › Retenciones SUSS y F.931 › Ejecutar).
+La extensión solo lee ARCA con la sesión que vos abrís. No guarda tu clave fiscal.

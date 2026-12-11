@@ -140,6 +140,19 @@ tr.rw{cursor:pointer}tr.rw:hover td{background:var(--p2)}
 .hbad.n{background:transparent;color:var(--mu2);border-color:var(--bd2);font-weight:600}
 .hk{width:100%;border:1px solid var(--bd);border-radius:6px;border-collapse:separate;border-spacing:0;overflow:hidden}
 .hk td{padding:6px 10px;font-size:13px}
+.hrun{background:var(--p1);border:1px solid var(--bd);border-radius:10px;padding:12px 14px;margin:0 0 14px}
+.hrh{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.hst{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:650;padding:3px 10px;border-radius:20px;border:1px solid var(--bd2);color:var(--mu)}
+.hst i{width:8px;height:8px;border-radius:50%;background:currentColor;animation:hp 1.2s infinite}@keyframes hp{50%{opacity:.3}}
+.hst.ac{color:#9cc0ff;border-color:#23406f;background:#122038}.hst.wa{color:#f1cf86;border-color:#6b5320;background:#2a2213}.hst.ok{color:#8fe3b9;border-color:#1f6b47;background:#143a29}.hst.er{color:#ffb4ae;border-color:#6b2a27;background:#3a1a1a}
+.hbar{height:5px;background:var(--p3);border-radius:4px;overflow:hidden;margin:10px 0 8px}.hbar i{display:block;height:100%;background:var(--ac);transition:width .4s}
+.hemps{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}.hemp{font-size:11.5px;padding:2px 8px;border-radius:20px;border:1px solid var(--bd2);color:var(--mu)}
+.hemp.leyendo{color:#9cc0ff;border-color:#23406f}.hemp.ok{color:#8fe3b9;border-color:#1f6b47}.hemp.parcial,.hemp.sin.datos{color:#f1cf86;border-color:#6b5320}.hemp.error{color:#ffb4ae;border-color:#6b2a27}
+.hlog{max-height:260px;overflow:auto;background:#07080a;border:1px solid var(--bd);border-radius:8px;padding:8px 10px;font:12px ui-monospace,Consolas,monospace;margin-top:8px}
+.hrl{white-space:pre-wrap;color:#c9ced6;padding:1px 0}.hrl.ok{color:#8fe3b9}.hrl.wa{color:#f1cf86}.hrl.er{color:#ffb4ae}.hrl.h{color:#9cc0ff;margin-top:3px}
+.hck{display:flex;align-items:center;gap:8px;padding:4px 0;font-size:13.5px;cursor:pointer}.hck input{accent-color:var(--ac)}
+.hemsel{max-height:220px;overflow:auto;border:1px solid var(--bd);border-radius:8px;padding:4px 10px;margin:4px 0 0 24px;background:var(--p2)}
+.hsteps{margin:0 0 12px 18px;padding:0;font-size:13.5px;line-height:1.55}.hsteps li{margin-bottom:9px}.hsteps code{background:var(--p3);padding:1px 6px;border-radius:4px}
 .hl{font-size:11px;text-transform:uppercase;letter-spacing:.5px;color:var(--mu);font-weight:650;margin:0 0 6px}
 /* Calendario */
 .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:1px;background:var(--bd);border:1px solid var(--bd);border-radius:var(--r);overflow:hidden}
@@ -1236,7 +1249,7 @@ async function saveDoc(id){await upd('documentos',id,{nombre:$('#dn').value.trim
 
 /* ---------- Herramientas ---------- */
 const HERR={
-  ceta:[{k:'retsuss',t:'Retenciones SUSS y F.931',d:'Retenciones con detalle (Libro de Sueldos Digital) y F.931 por concepto (Declaración en línea) de todas las empresas. Historial por mes, rectificativas, conciliación y Excel.',bot:'herramientas/bot_retenciones.zip'}],
+  ceta:[{k:'retsuss',t:'Retenciones SUSS y F.931',d:'Retenciones con detalle (Libro de Sueldos Digital) y F.931 por concepto (Declaración en línea) de todas las empresas. Historial por mes, rectificativas, conciliación y Excel.'}],
   personal:[]
 };
 let HT={grupo:'ceta',tool:'',desde:'',hasta:'',emps:null,loaded:false,loading:false,err:'',per:[],f931:[],pres:[],corr:[]};
@@ -1265,6 +1278,7 @@ function hDatos(){const meses=hMeses(),setM=new Set(meses);const emps=hEmpresas(
 function hUltF(D,c){const L=D.f.filter(x=>x.cuit===c).sort((a,b)=>a.periodo<b.periodo?1:-1);return L[0]}
 
 V.herramientas=()=>{
+  if(!XP&&!HT._probe){HT._probe=1;extConectar().then(()=>{HT._probe=0})}
   if(HT.tool==='retsuss')return hRetsuss();
   const g=HT.grupo;const L=HERR[g];
   const seg=`<div class="filters"><div class="seg"><button class="${g==='ceta'?'on':''}" onclick="HT.grupo='ceta';render()">Ceta</button><button class="${g==='personal'?'on':''}" onclick="HT.grupo='personal';render()">Personal</button></div><div class="sp"></div><span class="mu" style="font-size:12.5px">${g==='ceta'?'Bots y herramientas de trabajo de Grupo Ceta':'Herramientas propias'}</span></div>`;
@@ -1273,17 +1287,17 @@ V.herramientas=()=>{
   return seg+`<div class="pgrid">${L.map(h=>{let st='';if(h.k==='retsuss'){const ps=HT.per.map(x=>ym(x.periodo)).sort();const u=HT.corr[0];st=HT.err?'<span class="warn">Falta crear las tablas (db/herramientas.sql)</span>':ps.length?`Historial: <b style="color:var(--tx)">${pm(ps[0]+'-01')} a ${pm(ps[ps.length-1]+'-01')}</b> · ${hEmpresas().length} empresas${u?` · última corrida ${fdt(u.fecha)}`:''}`:HT.loaded?'Sin datos todavía: corré el bot o importá una corrida.':'Cargando…'}
     return `<div class="pc" style="display:flex;flex-direction:column;gap:10px"><div style="display:flex;align-items:center;gap:10px"><span style="width:34px;height:34px;border-radius:8px;background:#122038;border:1px solid #23406f;display:inline-flex;align-items:center;justify-content:center;color:var(--ac)">${ICON.herramientas}</span><div class="pt">${esc(h.t)}</div></div>
       <div class="mu" style="font-size:13px;line-height:1.5">${esc(h.d)}</div><div class="mu" style="font-size:12.5px">${st}</div>
-      <div style="display:flex;gap:8px;margin-top:auto;flex-wrap:wrap"><button class="btn pri" onclick="hOpen('${h.k}')">Abrir</button><button class="btn" onclick="hBoton()">Botón de Chrome</button><button class="btn ghost" onclick="hAyuda()">Cómo se usa</button></div></div>`}).join('')}</div>`;
+      <div style="display:flex;gap:8px;margin-top:auto;flex-wrap:wrap"><button class="btn pri" onclick="hOpen('${h.k}')">Abrir</button><button class="btn" onclick="hEjecutar()">▶ Ejecutar</button><button class="btn ghost" onclick="hManual()">Manual</button></div></div>`}).join('')}</div>`;
 };
 
 function hRetsuss(){
   if(!HT.loaded){hLoad();return `<div class="empty">Cargando historial…</div>`}
   const top=`<div class="filters" style="gap:10px"><button class="btn ghost sm" onclick="HT.tool='';render()">← Herramientas</button><b style="font-size:15px">Retenciones SUSS y F.931</b><div class="sp"></div>
     <label class="btn sm" style="cursor:pointer">⤒ Importar corrida<input type="file" accept=".json,application/json" style="display:none" onchange="hImport(this.files[0]);this.value=''"></label>
-    <button class="btn sm" onclick="hBoton()">Botón de Chrome</button><button class="btn sm ghost" onclick="hAyuda()">Cómo se usa</button></div>`;
+    <button class="btn sm" onclick="hInstalar()">Instalar extensión</button><button class="btn sm ghost" onclick="hManual()">Manual</button><button class="btn pri sm" onclick="hEjecutar()">▶ Ejecutar</button></div><div id="hrunbox">${hRunHtml()}</div>`;
   if(HT.err)return top+`<div class="empty">No encontré las tablas de Herramientas en la base (${esc(HT.err)}). Hay que correr <b>db/herramientas.sql</b> en Supabase.</div>`;
   const E=hEmpresas();
-  if(!E.length)return top+`<div class="empty">Todavía no hay datos. Usá el <b>Botón de Chrome</b> dentro de ARCA o cargá un archivo con <b>Importar corrida</b>.</div>`;
+  if(!E.length)return top+`<div class="empty">Todavía no hay datos. Apretá <b>▶ Ejecutar</b> para traerlos de ARCA, o cargá un archivo con <b>Importar corrida</b>.</div>`;
   const D=hDatos();
   const fil=`<div class="filters"><span class="mu" style="font-size:13px">Desde</span><input type="month" value="${HT.desde}" onchange="hSet('desde',this.value)"><span class="mu" style="font-size:13px">Hasta</span><input type="month" value="${HT.hasta}" onchange="hSet('hasta',this.value)">
     <button class="btn sm ghost" onclick="hRango(1)">Último mes</button><button class="btn sm ghost" onclick="hRango(12)">12 meses</button><button class="btn sm ghost" onclick="hRango(0)">Todo</button><div class="sp"></div>
@@ -1334,23 +1348,7 @@ async function hCelda(cuit,p){const e=hEmpresas().find(x=>x.cuit===cuit)||{nombr
 
 async function hClave(){const{data,error}=await sb.rpc('get_ingest_token',{regenerar:false});if(error){fail(error);return}
   modal(`<h3>Clave para el bot</h3><div class="mu" style="font-size:13px;line-height:1.5;margin-bottom:10px">Pegala una vez en el bot de Retenciones SUSS + F.931, en <b>Destino › Clave de carga</b>. Es la misma clave que usan tus otros lectores: solo permite cargar datos en el tablero, no da acceso a nada más.</div><div style="display:flex;gap:6px"><input id="lk" readonly value="${esc(data)}" style="flex:1;font-family:monospace;font-size:12px"><button class="btn" onclick="copyTxt($('#lk').value)">Copiar</button></div><div class="mf"><button class="btn pri" onclick="closeModal()">Listo</button></div>`)}
-function hAyuda(){modal(`<h3>Retenciones SUSS y F.931 · cómo se usa</h3><div style="font-size:13.5px;line-height:1.6">
-  <b>No se instala nada.</b> Todo arranca desde este tablero, en cualquier PC con Chrome.<br>
-  <b>1. Botón (una vez por PC).</b> Apretá <b>Botón de Chrome</b> y arrastrá el botón azul a la barra de favoritos. Si usás Chrome con tu cuenta, el favorito aparece solo en tus otras PCs.<br>
-  <b>2. ARCA.</b> Iniciá sesión con tu clave fiscal y desde el portal entrá a <b>Libro de Sueldos Digital</b> y a <b>Declaración en línea</b> (se abren en pestañas; no hace falta elegir empresa).<br>
-  <b>3. Correr.</b> En la pestaña de Libro de Sueldos apretá el favorito <b>Ceta · Retenciones ARCA</b>. Elegí empresas y períodos (por ejemplo <i>07/2025 a 11/2026</i>) y apretá <b>Iniciar</b>. Trabaja solo: cambia de empresa, recorre los períodos, lee cada F.931 y controla cada mes. No cierres esa pestaña mientras corre.<br>
-  <b>4. Tablero.</b> Cada empresa que termina se sube acá y se suma al historial (si un mes ya estaba, se reemplaza por lo último leído). Si ARCA corta la sesión, volvés a entrar y apretás el botón: las empresas terminadas quedan destildadas.<br>
-  <b>5. Informe.</b> Acá elegís meses y empresas y bajás el <b>Excel del rango</b>. Clic en una celda para ver el detalle del mes.<br>
-  <span class="mu" style="font-size:12.5px">Alternativa: <a href="${HERR.ceta[0].bot}" download>versión instalable del bot</a> (Python), por si alguna vez la necesitás · <a onclick="hClave()">clave para esa versión</a>.</span></div><div class="mf"><button class="btn pri" onclick="closeModal()">Cerrar</button></div>`)}
 
-async function hBoton(){busy(1);let code,tok;try{const r=await fetch('herramientas/arca-retenciones.js',{cache:'no-store'});if(!r.ok)throw new Error('No encontré el script del botón');code=await r.text();const{data,error}=await sb.rpc('get_ingest_token',{regenerar:false});if(error)throw error;tok=data}catch(e){fail(e);return}finally{busy(0)}
-  const cfg={token:tok,sb:SB_URL,key:SB_KEY,tablero:location.origin+location.pathname};
-  const href='javascript:'+encodeURIComponent('(function(){window.__CETA_RET='+JSON.stringify(cfg)+';'+code+'})();void 0');
-  modal(`<h3>Botón de Chrome · Retenciones ARCA</h3><div style="font-size:13.5px;line-height:1.6">Arrastrá este botón a la <b>barra de favoritos</b> de Chrome (si no la ves: <b>Ctrl + Shift + B</b>). Se hace una sola vez por PC; con Chrome sincronizado aparece en todas.</div>
-  <div style="text-align:center;margin:18px 0"><a id="hbm" class="btn pri" style="font-size:15px;padding:10px 18px;cursor:grab" onclick="event.preventDefault();toast('Arrastralo a la barra de favoritos')">⭐ Ceta · Retenciones ARCA</a></div>
-  <div class="mu" style="font-size:12.5px;line-height:1.55">Uso: iniciá sesión en ARCA, entrá a <b>Libro de Sueldos Digital</b> y a <b>Declaración en línea</b> desde el portal, y en la pestaña de Libro de Sueldos apretá el favorito. El botón ya trae la clave para subir al tablero: no la compartas. Si alguna vez regenerás la clave, volvé a arrastrar el botón.</div>
-  <div class="mf"><button class="btn" style="margin-right:auto" onclick="navigator.clipboard.writeText(window._hbm||'').then(()=>toast('Código copiado'),()=>toast('No se pudo copiar'))">Copiar código</button><button class="btn pri" onclick="closeModal()">Listo</button></div>`);
-  window._hbm=href;const a=$('#hbm');if(a){a.href=href;a.setAttribute('draggable','true')}}
 async function hImport(file){if(!file)return;let d;try{d=JSON.parse(await file.text())}catch(e){toast('El archivo no es una corrida válida');return}
   if(!d||!(d.periodos||d.f931)){toast('El archivo no tiene datos de retenciones ni F.931');return}
   const{data:tok,error}=await sb.rpc('get_ingest_token',{regenerar:false});if(error){fail(error);return}
@@ -1359,6 +1357,78 @@ async function hImport(file){if(!file)return;let d;try{d=JSON.parse(await file.t
       if(c===cuits[cuits.length-1])p.corrida=Object.assign({origen:'Importado: '+file.name},d.corrida||{});
       const{data:r,error:er}=await sb.rpc('ingest_retsuss',{p_token:tok,p_data:p});if(er)throw er;Object.keys(tot).forEach(k=>tot[k]+=r[k]||0)}
     toast(`Importado: ${tot.periodos} meses de retenciones, ${tot.retenciones} certificados, ${tot.f931} F.931`);HT.desde='';HT.hasta='';await hLoad(true)}catch(e){fail(e)}finally{busy(0)}}
+
+/* Extensión Ceta · Herramientas ARCA: conexión, ejecución y avance en vivo */
+const EXT_ID='ddabnoggneglnjboehaociibaeeoojon',EXT_VER='1.0.0',EXT_ZIP='herramientas/Ceta-Herramientas-ARCA.zip',MANUAL_PDF='herramientas/Manual-Retenciones-SUSS-F931.pdf';
+let XP=null;const HRUN={job:null,log:[],ver:null};
+const verNum=v=>String(v||'0').split('.').reduce((a,x)=>a*1000+(+x||0),0);
+function extConectar(){return new Promise(ok=>{if(XP)return ok(true);const cr=window.chrome&&window.chrome.runtime;if(!cr||!cr.connect)return ok(false);let p,listo=false;try{p=cr.connect(EXT_ID)}catch(e){return ok(false)}
+  const to=setTimeout(()=>{if(!listo){try{p.disconnect()}catch(e){}ok(false)}},2000);
+  p.onMessage.addListener(m=>{if(m.t==='hola'){listo=true;clearTimeout(to);XP=p;HRUN.ver=m.version;if(m.job){HRUN.job=m.job;HRUN.log=m.log||[]}ok(true);hRunPaint()}else hRunMsg(m)});
+  p.onDisconnect.addListener(()=>{void(cr.lastError);XP=null;if(!listo){clearTimeout(to);ok(false)}})})}
+setInterval(()=>{if(XP){try{XP.postMessage({cmd:'ping'})}catch(e){XP=null}}},20000);
+function hRunMsg(m){if(m.t==='log'){HRUN.log.push(m.l);if(HRUN.log.length>800)HRUN.log.shift();const el=document.getElementById('hrunlog');if(el){const d=document.createElement('div');d.className='hrl '+m.l.n;d.textContent=m.l.ts+'  '+m.l.msg;const ab=el.scrollTop+el.clientHeight>=el.scrollHeight-30;el.appendChild(d);if(ab)el.scrollTop=el.scrollHeight}}
+  else if(m.t==='estado'){const antes=HRUN.job&&HRUN.job.estado;HRUN.job=m.job;hRunPaint(true);if(['terminado','detenido','error'].includes(m.job.estado)&&antes!==m.job.estado){hLoad(true);if(m.job.estado==='terminado')toast('Corrida terminada: historial actualizado')}}
+  else if(m.t==='rechazo'){toast(m.msg)}}
+const HEST={login:['wa','Esperando tu login en ARCA'],preparando:['ac','Entrando a los servicios'],necesito:['wa','Necesita tu ayuda'],leyendo:['ac','Leyendo ARCA'],terminado:['ok','Terminado'],detenido:['wa','Detenido'],error:['er','Con error']};
+function hRunHtml(){const j=HRUN.job;if(!j)return'';const[c,t]=HEST[j.estado]||['','—'];const vivo=!['terminado','detenido','error'].includes(j.estado);const pct=j.total?Math.round(100*j.hechas/j.total):0;
+  return `<div class="hrun"><div class="hrh"><span class="hst ${c}">${vivo?'<i></i>':''}${t}</span><span class="mu" style="font-size:13px">${esc(j.mensaje||'')}</span><div class="sp"></div>${vivo?'<button class="btn sm" onclick="hDetener()">Detener</button>':'<button class="btn sm ghost" onclick="HRUN.job=null;HRUN.log=[];render()">Cerrar</button>'}</div>
+  ${j.total?`<div class="hbar"><i style="width:${pct}%"></i></div><div class="hemps">${j.empresas.map(e=>`<span class="hemp ${e.estado}">${esc(hCorto(e.razon))}</span>`).join('')}</div>`:''}
+  <div id="hrunlog" class="hlog">${HRUN.log.map(l=>`<div class="hrl ${l.n}">${esc(l.ts+'  '+l.msg)}</div>`).join('')}</div></div>`}
+function hRunPaint(){const el=document.getElementById('hrunbox');if(el){el.innerHTML=hRunHtml();const lg=document.getElementById('hrunlog');if(lg)lg.scrollTop=lg.scrollHeight}else if(VIEW==='herramientas'&&HT.tool==='retsuss')render()}
+function hDetener(){if(XP)XP.postMessage({cmd:'detener'})}
+function hParsePer(txt){const out=new Set(),err=[];const kp=p=>{const[m,y]=p.split('/');return +y*100+ +m};String(txt||'').split(',').map(x=>x.trim()).filter(Boolean).forEach(p=>{let m=p.match(/^(\d{1,2}\/\d{4}|\d{4})\s*(?:a|al|-|hasta)\s*(\d{1,2}\/\d{4}|\d{4})$/i);
+  if(m){let a=m[1].includes('/')?kp(m[1]):+m[1]*100+1,b=m[2].includes('/')?kp(m[2]):+m[2]*100+12;if(a>b)[a,b]=[b,a];for(let k=a,n=0;k<=b&&n<240;n++){out.add(k);k=k%100<12?k+1:(Math.floor(k/100)+1)*100+1}return}
+  if(/^\d{1,2}\/\d{4}$/.test(p)&&+p.split('/')[0]>=1&&+p.split('/')[0]<=12){out.add(kp(p));return}if(/^\d{4}$/.test(p)){for(let i=1;i<=12;i++)out.add(+p*100+i);return}err.push(p)});return{claves:[...out].sort((a,b)=>a-b),err}}
+const kTxt=k=>String(k%100).padStart(2,'0')+'/'+Math.floor(k/100);
+function hPerPrev(){const v=$('#hper').value,r=hParsePer(v),el=$('#hperh');if(!el)return;el.innerHTML=!v.trim()?'Rango (07/2025 a 11/2026), un mes (09/2026) o un año (2026). Podés incluir el período en curso.':r.err.length?`<span class="err">No entiendo: ${esc(r.err.join(', '))}</span>`:`${r.claves.length} mes(es): ${kTxt(r.claves[0])} a ${kTxt(r.claves[r.claves.length-1])}`}
+async function hEjecutar(){if(/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)){modal(`<h3>Ejecutar desde una PC</h3><div style="font-size:13.5px;line-height:1.6">La lectura de ARCA se ejecuta desde una <b>PC con Chrome</b> y la extensión instalada. Desde el celular podés consultar el historial, ver el detalle de cada mes y bajar el <b>Excel del rango</b>.</div><div class="mf"><button class="btn pri" onclick="closeModal()">Entendido</button></div>`);return}busy(1);const ok=await extConectar();busy(0);if(!ok)return hInstalar();
+  if(HRUN.job&&!['terminado','detenido','error'].includes(HRUN.job.estado)){HT.tool='retsuss';render();toast('Ya hay una corrida en curso');return}
+  let prev={};try{prev=JSON.parse(localStorage.getItem('hrun_cfg')||'{}')}catch(e){}
+  const E=hEmpresas(),sel=new Set(prev.cuits||E.map(e=>e.cuit.replace(/\D/g,'')));
+  const vieja=verNum(HRUN.ver)<verNum(EXT_VER);
+  modal(`<h3>Ejecutar · Retenciones SUSS y F.931</h3>
+  ${vieja?`<div class="pc" style="border-color:#6b5320;background:#2a2213;color:#f1cf86;font-size:13px;margin-bottom:10px">Hay una versión nueva de la extensión (tenés la ${esc(HRUN.ver)}). Podés seguir, pero conviene actualizarla: <a onclick="hInstalar()">ver cómo</a>.</div>`:''}
+  <div class="hl">Períodos</div><input id="hper" value="${esc(prev.per||'')}" placeholder="07/2025 a 11/2026" oninput="hPerPrev()" style="width:100%"><div class="mu" id="hperh" style="font-size:12.5px;margin:6px 0 12px"></div>
+  <div class="hl">Qué leer</div><label class="hck"><input type="checkbox" id="hret" ${prev.ret===false?'':'checked'}> Retenciones con detalle <span class="mu">· Libro de Sueldos</span></label><label class="hck"><input type="checkbox" id="hf931" ${prev.f931===false?'':'checked'}> F.931 por concepto y rectificativas <span class="mu">· Declaración en línea</span></label>
+  <div class="hl" style="margin-top:12px">Empresas</div>
+  <label class="hck"><input type="radio" name="hmodo" value="todas" ${!E.length||prev.modo==='todas'?'checked':''}> Todas las que tenga la clave en ARCA</label>
+  ${E.length?`<label class="hck"><input type="radio" name="hmodo" value="elegir" ${prev.modo!=='todas'?'checked':''}> Elegir</label><div class="hemsel">${E.map(e=>`<label class="hck"><input type="checkbox" class="hce" value="${e.cuit.replace(/\D/g,'')}" ${sel.has(e.cuit.replace(/\D/g,''))?'checked':''}> ${esc(e.nombre)} <span class="mu" style="margin-left:auto;font-size:12px">${e.cuit}</span></label>`).join('')}</div>`:''}
+  <div class="mu" style="font-size:12.5px;line-height:1.5;margin-top:12px">Al apretar <b>Ejecutar</b> se abre ARCA en otra pestaña: iniciá sesión con tu clave fiscal. Después el bot entra solo a Libro de Sueldos y a Declaración en línea, recorre todo y lo sube acá. El avance lo ves en esta pantalla; dejá el tablero abierto mientras corre.</div>
+  <div class="err" id="herr" style="margin-top:8px"></div>
+  <div class="mf"><button class="btn ghost" style="margin-right:auto" onclick="hManual()">Manual</button><button class="btn" onclick="closeModal()">Cancelar</button><button class="btn pri" onclick="hLanzar()">Ejecutar</button></div>`);hPerPrev()}
+async function hLanzar(){const per=$('#hper').value,{claves,err}=hParsePer(per),ret=$('#hret').checked,f931=$('#hf931').checked,modo=(document.querySelector('input[name=hmodo]:checked')||{}).value||'todas';
+  const cuits=modo==='elegir'?[...document.querySelectorAll('.hce:checked')].map(c=>c.value):null;const e=$('#herr');
+  if(err.length)return e.textContent='No entiendo estos períodos: '+err.join(', ');if(!claves.length)return e.textContent='Indicá los períodos.';if(claves.length>60)return e.textContent='Máximo 60 meses por corrida.';
+  if(!ret&&!f931)return e.textContent='Marcá al menos una de las dos lecturas.';if(cuits&&!cuits.length)return e.textContent='Marcá al menos una empresa.';
+  busy(1);const{data:tok,error}=await sb.rpc('get_ingest_token',{regenerar:false});busy(0);if(error){fail(error);return}
+  if(!XP&&!(await extConectar()))return hInstalar();
+  try{localStorage.setItem('hrun_cfg',JSON.stringify({per,ret,f931,modo,cuits:cuits||undefined}))}catch(x){}
+  HRUN.job={estado:'login',mensaje:'Abriendo ARCA…',empresas:[],total:0,hechas:0};HRUN.log=[];
+  const msg={cmd:'ejecutar',params:{claves,periodosTxt:per,cuits,ret,f931,token:tok,sb:SB_URL,key:SB_KEY}};if(window.__PRUEBA_ARCA)msg.prueba=window.__PRUEBA_ARCA;
+  XP.postMessage(msg);closeModal();HT.tool='retsuss';render();window.scrollTo(0,0)}
+function hInstalar(){modal(`<h3>Instalar la extensión (una vez por PC · 2 minutos)</h3>
+  <div class="mu" style="font-size:13px;line-height:1.5;margin-bottom:12px">Para correr el bot desde esta PC hace falta la extensión <b>Ceta · Herramientas ARCA</b> en Chrome. Es gratis, solo lee ARCA con la sesión que vos abrís y no guarda tu clave.</div>
+  <ol class="hsteps">
+    <li><b>Bajá la extensión.</b><br><a class="btn pri sm" href="${EXT_ZIP}" download style="margin-top:6px">⤓ Bajar Ceta-Herramientas-ARCA.zip</a></li>
+    <li><b>Descomprimila</b> en una carpeta que no vayas a borrar: clic derecho sobre el archivo → <i>Extraer todo</i> → por ejemplo <i>Documentos\\Ceta-Herramientas-ARCA</i>.</li>
+    <li><b>Abrí la pantalla de extensiones de Chrome:</b> escribí <code>chrome://extensions</code> en la barra de direcciones. <button class="btn sm ghost" onclick="navigator.clipboard.writeText('chrome://extensions').then(()=>toast('Copiado: pegalo en la barra de Chrome'))">Copiar</button></li>
+    <li>Arriba a la derecha activá <b>Modo de desarrollador</b>.</li>
+    <li>Apretá <b>Cargar descomprimida</b> y elegí la carpeta del paso 2 (la que tiene adentro el archivo <i>manifest.json</i>).</li>
+    <li>Volvé a esta pestaña y apretá <b>Ya la instalé</b>.</li>
+  </ol>
+  <div class="mu" style="font-size:12.5px;line-height:1.5">Si Chrome no te deja activar el Modo de desarrollador, la PC tiene una restricción de la empresa: pedile a sistemas que lo habilite o usá otra PC. El detalle está en el <a onclick="hManual()">manual</a>.</div>
+  <div class="mf"><button class="btn ghost" style="margin-right:auto" onclick="hManual()">Manual</button><button class="btn" onclick="closeModal()">Cerrar</button><button class="btn pri" onclick="hYaInstale()">Ya la instalé</button></div>`)}
+async function hYaInstale(){busy(1);const ok=await extConectar();busy(0);if(ok){toast('Extensión detectada · versión '+HRUN.ver);closeModal();hEjecutar()}else toast('Todavía no la detecto: recargá esta página (F5) y probá de nuevo')}
+function hManual(){modal(`<h3>Manual · Retenciones SUSS y F.931</h3><div style="font-size:13.5px;line-height:1.6">
+  <b>Qué hace.</b> Lee de ARCA, para las empresas y meses que elijas: las <b>retenciones de seguridad social con su detalle</b> (Libro de Sueldos Digital) y el <b>F.931 por concepto</b> con la sección de retenciones y la cantidad de rectificativas (Declaración en línea). Controla cada mes y lo guarda en el historial de este tablero.<br>
+  <b>Requisitos.</b> Una PC con Chrome y la extensión instalada (una vez por PC, ver <a onclick="hInstalar()">Instalar</a>). Tu clave fiscal con las empresas delegadas. Desde el celular se consulta el historial y el Excel, pero no se ejecuta.<br>
+  <b>Ejecutar.</b> Herramientas › Retenciones SUSS y F.931 › <b>Ejecutar</b>. Elegí períodos (ej. <i>07/2025 a 11/2026</i>), qué leer y las empresas. Se abre ARCA: iniciá sesión. El bot entra solo a Libro de Sueldos y a Declaración en línea; no toques esas pestañas mientras corre. El avance se ve en el tablero y cada empresa que termina se guarda.<br>
+  <b>Si ARCA corta la sesión.</b> El tablero lo avisa. Volvé a apretar Ejecutar: lo que ya se subió queda guardado y lo que se vuelve a leer se actualiza.<br>
+  <b>Si pide ayuda.</b> Si no encuentra Libro de Sueldos o Declaración en línea en el portal, te pide que lo abras vos desde el portal y sigue solo.<br>
+  <b>Historial e informe.</b> Elegí rango de meses y empresas. La matriz muestra retenciones por mes; el punto verde indica F.931 leído y <b>R1</b>, rectificativas. Clic en una celda: certificados, conceptos del F.931 y presentaciones. <b>Excel del rango</b> baja el informe completo.<br>
+  <b>Controles.</b> Avisa si el detalle de certificados no suma el total de ARCA, o si las retenciones de Libro de Sueldos no coinciden con el F.931 del mes.</div>
+  <div class="mf"><a class="btn" style="margin-right:auto" href="${MANUAL_PDF}" download>⤓ Manual en PDF</a><button class="btn pri" onclick="closeModal()">Cerrar</button></div>`)}
 
 /* Excel del rango (o de una empresa-mes) */
 let XLSXP=null;function hXlsx(){if(window.XLSX)return Promise.resolve();if(!XLSXP)XLSXP=new Promise((ok,ko)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';s.onload=ok;s.onerror=()=>ko(new Error('No pude cargar el generador de Excel'));document.head.appendChild(s)});return XLSXP}
