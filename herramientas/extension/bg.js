@@ -20,7 +20,10 @@ function log(msg, n) {
   JOB.log.push(l); if (JOB.log.length > 800) JOB.log.shift();
   enviar({ t: 'log', l });
 }
-function estado(e, extra) { if (!JOB) return; JOB.estado = e; Object.assign(JOB, extra || {}); enviar({ t: 'estado', job: resumen() }); }
+function estado(e, extra) {
+  if (!JOB) return; JOB.estado = e; Object.assign(JOB, extra || {}); enviar({ t: 'estado', job: resumen() });
+  if (['terminado', 'error', 'detenido'].includes(e) && JOB.tabTrabajo) { const id = JOB.tabTrabajo; JOB.tabTrabajo = null; setTimeout(() => chrome.tabs.remove(id).catch(() => { }), 1500); }
+}
 function resumen() { return JOB && { estado: JOB.estado, mensaje: JOB.mensaje || '', empresas: JOB.empresas, total: JOB.total, hechas: JOB.hechas, inicio: JOB.inicio, fin: JOB.fin || null }; }
 const esperar = ms => new Promise(r => setTimeout(r, ms));
 
@@ -35,6 +38,10 @@ chrome.runtime.onConnectExternal.addListener(port => {
 async function recibir(m, port) {
   if (!m || !m.cmd) return;
   if (m.cmd === 'ping') return port.postMessage({ t: 'pong', version: VERSION });
+  if (m.cmd === 'recargar') {                     // toma los archivos nuevos de la carpeta sin entrar a chrome://extensions
+    if (JOB && !['terminado', 'error', 'detenido'].includes(JOB.estado)) return port.postMessage({ t: 'rechazo', msg: 'Hay una corrida en curso.' });
+    port.postMessage({ t: 'recargando' }); setTimeout(() => chrome.runtime.reload(), 300); return;
+  }
   if (m.cmd === 'detener') {
     if (JOB && JOB.tabLsd) { try { await chrome.tabs.sendMessage(JOB.tabLsd, { cmd: 'detener' }); } catch (e) { } }
     if (JOB) { JOB.cancelar = true; log('Deteniendo al terminar el paso en curso…', 'wa'); }
@@ -98,55 +105,61 @@ async function clicMismaPestana(tabId, nombre) {
         document.addEventListener('submit', e => { if (e.target) e.target.target = '_self'; }, true);
         document.addEventListener('click', e => { const a = e.target.closest && e.target.closest('a[target]'); if (a) a.target = '_self'; }, true);
       }
+      /* el nombre aparece en varias capas (recuadro, link, título): siempre se hace clic en el link */
       const re = new RegExp(nombre, 'i');
-      const cand = [...document.querySelectorAll('a,button,h1,h2,h3,h4,span,div,p')].filter(e => re.test((e.textContent || '').trim()) && (e.textContent || '').trim().length < 60);
-      cand.sort((a, b) => (a.textContent || '').length - (b.textContent || '').length);
-      for (const e of cand) {
-        const c = e.closest('a,button,[role=button],[onclick]') || e;
-        if (c && c.offsetParent !== null) { c.click(); return true; }
+      const txt = e => (e.textContent || '').trim();
+      const visible = e => e && e.offsetParent !== null;
+      const links = [...document.querySelectorAll('a,button,[role=button]')].filter(e => re.test(txt(e)) && visible(e));
+      let destino = links[0];
+      if (!destino) {
+        const cand = [...document.querySelectorAll('h1,h2,h3,h4,h5,span,div,p')].filter(e => re.test(txt(e)) && txt(e).length < 60 && visible(e));
+        for (const e of cand) { destino = e.closest('a,button,[role=button],[onclick]') || e.querySelector('a,button,[role=button]'); if (destino) break; }
       }
-      return false;
+      if (!destino) return false;
+      destino.click();
+      return true;
     },
     args: [nombre]
   });
   return r && r.result;
 }
 async function abrirServicio(nombre, etiqueta, re, portalUrl, portalId) {
-  const ya = await buscarTab(re);
-  if (ya) { try { await chrome.tabs.remove(ya.id); } catch (e) { } }
+  /* Una sola pestaña de trabajo: se reutiliza para cada servicio y se cierra al terminar. */
+  for (const t of await chrome.tabs.query({})) {           // pestañas viejas de servicios (de corridas anteriores) molestan a la sesión
+    if (t.id !== JOB.tabTrabajo && (URLS.lsd.test(t.url || '') || URLS.dj.test(t.url || ''))) { try { await chrome.tabs.remove(t.id); } catch (e) { } }
+  }
   log(`Entrando a ${etiqueta}…`);
-  const tab = await chrome.tabs.create({ url: portalUrl, active: false });
+  let tabId = JOB.tabTrabajo;
+  const existe = tabId && await chrome.tabs.get(tabId).catch(() => null);
+  if (existe) await chrome.tabs.update(tabId, { url: portalUrl, active: true });
+  else { const t = await chrome.tabs.create({ url: portalUrl, active: true }); tabId = JOB.tabTrabajo = t.id; }
   let ok = false;
-  for (let i = 0; i < 40 && !ok; i++) {             // el portal tarda en mostrar los servicios
+  for (let i = 0; i < 40 && !ok; i++) {                    // el portal tarda en mostrar los servicios
     await esperar(750);
     if (JOB.cancelar) throw new Error('Detenido');
-    const t = await chrome.tabs.get(tab.id).catch(() => null);
+    const t = await chrome.tabs.get(tabId).catch(() => null);
     if (!t) break;
-    if (re.test(t.url || '')) { ok = true; break; }
     if (t.status !== 'complete' || !URLS.portal.test(t.url || '')) continue;
-    ok = await clicMismaPestana(tab.id, nombre).catch(() => false);
+    ok = await clicMismaPestana(tabId, nombre).catch(() => false);
   }
-  let t = ok ? await esperarTab(re, 45000) : null;
+  let t = null;
+  if (ok) {
+    const t0 = Date.now();
+    while (Date.now() - t0 < 45000 && !t) {
+      await esperar(700);
+      const x = await chrome.tabs.get(tabId).catch(() => null);
+      if (x && x.status === 'complete' && re.test(x.url || '')) t = x;
+    }
+  }
   if (!t) {
     estado('necesito', { mensaje: `No pude abrir ${etiqueta} desde el portal. Abrilo vos desde el portal de ARCA: el bot sigue solo.` });
     log(`No pude abrir ${etiqueta}. Abrilo vos desde el portal de ARCA; el bot sigue apenas lo detecte.`, 'wa');
-    await chrome.tabs.update(portalId, { active: true }).catch(() => { });
     t = await esperarTab(re, 10 * 60000);
     if (!t) throw new Error(`No se abrió ${etiqueta}.`);
     estado('preparando', { mensaje: 'Entrando a ARCA…' });
   }
   log(`${etiqueta}: listo.`, 'ok');
   return t;
-}
-/* La pestaña donde corre el lector se busca en el momento (no se guarda de antes): si ARCA la reemplazó o
-   se cerró y reabrió, igual la encontramos. */
-async function pestanaLectora(P) {
-  for (let i = 0; i < 20; i++) {
-    const t = (await buscarTab(URLS.lsd)) || (P.f931 ? await buscarTab(URLS.dj) : null);
-    if (t && t.status === 'complete') return t;
-    await esperar(500);
-  }
-  throw new Error('Se cerró la pestaña de ARCA (Libro de Sueldos). Volvé a apretar Ejecutar.');
 }
 chrome.tabs.onRemoved.addListener(id => {
   if (JOB && JOB.tabLsd === id && JOB.estado === 'leyendo' && !JOB.finLector) {
@@ -178,31 +191,78 @@ async function ejecutar(P) {
   log('Sesión de ARCA detectada.', 'ok');
   estado('preparando', { mensaje: 'Entrando a Libro de Sueldos y Declaración en línea…' });
   await esperar(1200);
-  await abrirServicio('^\\s*Libro de Sueldos Digital\\s*$', 'Libro de Sueldos', URLS.lsd, portal.url, portal.id);
-  if (P.f931) {
-    await esperar(800);
-    await abrirServicio('^\\s*Declaraci[oó]n en l[ií]nea\\s*$', 'Declaración en línea', URLS.dj, portal.url, portal.id);
+  JOB.portal = { url: portal.url, id: portal.id };
+  JOB.retTot = {};
+  await corrida();
+}
+
+/* Reglas de ARCA que respeta la corrida (probadas en ARCA real):
+   · Libro de Sueldos y Declaración en línea comparten servidor: entrar a una cierra la otra → primero todas las
+     retenciones, después todos los F.931.
+   · Dentro de cada servicio se elige empresa una sola vez por entrada → se vuelve a entrar desde el portal para cada
+     empresa, siempre en la misma pestaña de trabajo. */
+async function entrar(f) {
+  const tab = f === 'lsd'
+    ? await abrirServicio('^\\s*Libro de Sueldos Digital\\s*$', 'Libro de Sueldos', URLS.lsd, JOB.portal.url, JOB.portal.id)
+    : await abrirServicio('^\\s*Declaraci[oó]n en l[ií]nea\\s*$', 'Declaración en línea', URLS.dj, JOB.portal.url, JOB.portal.id);
+  JOB.tabLsd = tab.id;
+  return tab;
+}
+async function pedir(tabId, p) {
+  await chrome.scripting.executeScript({ target: { tabId }, files: ['scraper.js'] });
+  return chrome.tabs.sendMessage(tabId, { cmd: 'una', p });
+}
+async function corrida() {
+  const P = JOB.params;
+  const fases = [...(P.ret ? ['lsd'] : []), ...(P.f931 ? ['dj'] : [])];
+  let tab = await entrar(fases[0]);
+  const L = await pedir(tab.id, { modo: 'lista', fase: fases[0] });
+  if (!L || L.error) throw new Error(L && L.sesion ? 'ARCA cerró la sesión. Volvé a apretar Ejecutar.' : (L && L.error) || 'No pude leer la lista de empresas.');
+  let lista = L.lista;
+  if (P.cuits && P.cuits.length) {
+    const faltan = P.cuits.filter(c => !lista.some(e => e.cuit === c));
+    if (faltan.length) log(`Tu clave no tiene acceso a: ${faltan.map(fc).join(', ')}`, 'wa');
+    lista = lista.filter(e => P.cuits.includes(e.cuit));
   }
-  const lsd = await pestanaLectora(P);
-  JOB.tabLsd = lsd.id;
-  await chrome.tabs.update(lsd.id, { active: true }).catch(() => { });
-  estado('leyendo', { mensaje: 'Leyendo ARCA… no cierres las pestañas de ARCA ni el tablero.' });
-  await chrome.scripting.executeScript({ target: { tabId: lsd.id }, files: ['scraper.js'] });
-  await chrome.tabs.sendMessage(lsd.id, { cmd: 'correr', params: { claves: P.claves, cuits: P.cuits || null, ret: P.ret, f931: P.f931 } });
+  if (!lista.length) throw new Error('Ninguna de las empresas elegidas está disponible con esta clave.');
+  JOB.empresas = lista.map(e => ({ cuit: e.cuit, razon: e.razon, estado: 'pendiente' }));
+  JOB.total = lista.length * fases.length;
+  enviar({ t: 'estado', job: resumen() });
+  const pk = k => String(k % 100).padStart(2, '0') + '/' + Math.floor(k / 100);
+  log(`Empresas a procesar: ${lista.length} · períodos ${pk(P.claves[0])} a ${pk(P.claves[P.claves.length - 1])}`);
+  let reusar = true;                                   // la primera entrada sólo leyó la lista: sirve para la 1ª empresa
+  for (const f of fases) {
+    if (f === 'dj' && fases.length > 1) log('Retenciones listas. Ahora los F.931 en Declaración en línea…', 'ok');
+    for (const [i, e] of lista.entries()) {
+      if (JOB.cancelar) break;
+      const emp = JOB.empresas.find(x => x.cuit === e.cuit); if (emp) emp.estado = 'leyendo';
+      estado('leyendo', { mensaje: `${f === 'lsd' ? 'Retenciones' : 'F.931'} · empresa ${i + 1} de ${lista.length}: ${e.razon}` });
+      let r = null;
+      for (let intento = 0; intento < 2 && !r && !JOB.cancelar; intento++) {
+        if (!reusar || intento > 0) tab = await entrar(f);
+        reusar = false;
+        const x = await pedir(tab.id, { modo: 'empresa', fase: f, cuit: e.cuit, razon: e.razon, claves: P.claves, retTot: JOB.retTot });
+        if (x && x.sesion) {
+          if (intento === 0) { log('ARCA cortó la sesión; vuelvo a entrar…', 'wa'); continue; }
+          throw new Error('ARCA cerró la sesión dos veces seguidas. Volvé a apretar Ejecutar: lo ya subido queda guardado.');
+        }
+        if (!x || !x.R) throw new Error((x && x.error) || 'El lector no respondió.');
+        r = x;
+      }
+      if (!r) continue;
+      await subir(r.R, f === fases[fases.length - 1] && i === lista.length - 1);
+    }
+    reusar = false;
+    if (JOB.cancelar) break;
+  }
+  JOB.finLector = JOB.cancelar ? 'detenido' : 'terminado';
+  cerrarSiListo();
 }
 
 /* ── mensajes del lector (dentro de ARCA) ── */
-chrome.runtime.onMessage.addListener((m, sender, responder) => {
+chrome.runtime.onMessage.addListener((m, sender) => {
   if (!JOB || !m || !sender.tab || sender.tab.id !== JOB.tabLsd) return;
   if (m.t === 'log') log(m.msg, m.n);
-  if (m.t === 'empresas') { JOB.empresas = m.lista.map(e => ({ cuit: e.cuit, razon: e.razon, estado: 'pendiente' })); JOB.total = m.lista.length; enviar({ t: 'estado', job: resumen() }); }
-  if (m.t === 'empresa_inicio') { const e = JOB.empresas.find(x => x.cuit === m.cuit); if (e) e.estado = 'leyendo'; estado('leyendo', { mensaje: `Empresa ${m.i + 1} de ${m.n}: ${m.razon}` }); }
-  if (m.t === 'empresa') subir(m.datos, m.ultima);
-  if (m.t === 'fin') JOB.finLector = m.cancelado ? 'detenido' : 'terminado', cerrarSiListo();
-  if (m.t === 'error') {
-    log(m.sesion ? 'ARCA cerró la sesión. Volvé a apretar Ejecutar en el tablero: las empresas ya subidas quedan guardadas.' : 'Error: ' + m.msg, 'er');
-    JOB.finLector = 'error'; JOB.mensaje = m.sesion ? 'ARCA cerró la sesión.' : m.msg; cerrarSiListo();
-  }
 });
 let SUBIENDO = 0;
 function cerrarSiListo() {
@@ -217,6 +277,7 @@ const iso = k => `${Math.floor(k / 100)}-${String(k % 100).padStart(2, '0')}-01`
 const fc = c => `${c.slice(0, 2)}-${c.slice(2, 10)}-${c.slice(10)}`;
 async function subir(R, ultima) {
   const emp = JOB.empresas.find(x => x.cuit === R.cuit);
+  JOB.retTot[R.cuit] = Object.assign(JOB.retTot[R.cuit] || {}, Object.fromEntries(Object.entries(R.ret).map(([k, v]) => [k, v.total_arca])));
   const P = JOB.params;
   const d = { periodos: [], retenciones: [], f931: [], presentaciones: [] };
   Object.entries(R.ret).forEach(([k, v]) => {
@@ -239,7 +300,7 @@ async function subir(R, ultima) {
     });
     if (!r.ok) throw new Error((await r.text()).slice(0, 180));
     const j = await r.json();
-    JOB.subidas++;
+    (JOB.subidasSet = JOB.subidasSet || new Set()).add(R.cuit); JOB.subidas = JOB.subidasSet.size;
     if (emp) emp.estado = R.error ? 'parcial' : 'ok';
     log(`${R.razon}: subido al tablero (${j.periodos} meses de retenciones, ${j.f931} F.931).`, 'ok');
     enviar({ t: 'subido', cuit: R.cuit });
