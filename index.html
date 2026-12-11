@@ -153,6 +153,10 @@ tr.rw{cursor:pointer}tr.rw:hover td{background:var(--p2)}
 .hck{display:flex;align-items:center;gap:8px;padding:4px 0;font-size:13.5px;cursor:pointer}.hck input{accent-color:var(--ac)}
 .hemsel{max-height:220px;overflow:auto;border:1px solid var(--bd);border-radius:8px;padding:4px 10px;margin:4px 0 0 24px;background:var(--p2)}
 .hsteps{margin:0 0 12px 18px;padding:0;font-size:13.5px;line-height:1.55}.hsteps li{margin-bottom:9px}.hsteps code{background:var(--p3);padding:1px 6px;border-radius:4px}
+.hguiab{background:var(--p1);border:1px solid #23406f;border-radius:10px;padding:12px 16px;margin:0 0 14px}
+.hgh{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}.hgh a{font-size:12.5px;cursor:pointer}
+.hguia{margin:6px 0 10px 18px;padding:0;font-size:13.5px;line-height:1.55}.hguia li{margin:3px 0}
+.hgtips{display:flex;flex-direction:column;gap:3px;font-size:12.5px;color:var(--mu);border-top:1px solid var(--bd);padding-top:8px}
 .hl{font-size:11px;text-transform:uppercase;letter-spacing:.5px;color:var(--mu);font-weight:650;margin:0 0 6px}
 /* Calendario */
 .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:1px;background:var(--bd);border:1px solid var(--bd);border-radius:var(--r);overflow:hidden}
@@ -1287,14 +1291,14 @@ V.herramientas=()=>{
   return seg+`<div class="pgrid">${L.map(h=>{let st='';if(h.k==='retsuss'){const ps=HT.per.map(x=>ym(x.periodo)).sort();const u=HT.corr[0];st=HT.err?'<span class="warn">Falta crear las tablas (db/herramientas.sql)</span>':ps.length?`Historial: <b style="color:var(--tx)">${pm(ps[0]+'-01')} a ${pm(ps[ps.length-1]+'-01')}</b> · ${hEmpresas().length} empresas${u?` · última corrida ${fdt(u.fecha)}`:''}`:HT.loaded?'Sin datos todavía: corré el bot o importá una corrida.':'Cargando…'}
     return `<div class="pc" style="display:flex;flex-direction:column;gap:10px"><div style="display:flex;align-items:center;gap:10px"><span style="width:34px;height:34px;border-radius:8px;background:#122038;border:1px solid #23406f;display:inline-flex;align-items:center;justify-content:center;color:var(--ac)">${ICON.herramientas}</span><div class="pt">${esc(h.t)}</div></div>
       <div class="mu" style="font-size:13px;line-height:1.5">${esc(h.d)}</div><div class="mu" style="font-size:12.5px">${st}</div>
-      <div style="display:flex;gap:8px;margin-top:auto;flex-wrap:wrap"><button class="btn pri" onclick="hOpen('${h.k}')">Abrir</button><button class="btn" onclick="hEjecutar()">▶ Ejecutar</button><button class="btn ghost" onclick="hManual()">Manual</button></div></div>`}).join('')}</div>`;
+      <div style="display:flex;gap:8px;margin-top:auto;flex-wrap:wrap"><button class="btn pri" onclick="hOpen('${h.k}')">Abrir</button><button class="btn" onclick="hEjecutar()">▶ Ejecutar</button><button class="btn ghost" onclick="hManual()">Cómo se usa</button></div></div>`}).join('')}</div>`;
 };
 
 function hRetsuss(){
   if(!HT.loaded){hLoad();return `<div class="empty">Cargando historial…</div>`}
   const top=`<div class="filters" style="gap:10px"><button class="btn ghost sm" onclick="HT.tool='';render()">← Herramientas</button><b style="font-size:15px">Retenciones SUSS y F.931</b><div class="sp"></div>
     <label class="btn sm" style="cursor:pointer">⤒ Importar corrida<input type="file" accept=".json,application/json" style="display:none" onchange="hImport(this.files[0]);this.value=''"></label>
-    <button class="btn sm" onclick="hInstalar()">Instalar extensión</button><button class="btn sm ghost" onclick="hManual()">Manual</button><button class="btn pri sm" onclick="hEjecutar()">▶ Ejecutar</button></div><div id="hrunbox">${hRunHtml()}</div>`;
+    <button class="btn sm" onclick="hInstalar()">Instalar extensión</button><button class="btn sm ghost" onclick="hManual()">Cómo se usa</button><button class="btn pri sm" onclick="hEjecutar()">▶ Ejecutar</button></div>${hGuiaHtml()}<div id="hrunbox">${hRunHtml()}</div>`;
   if(HT.err)return top+`<div class="empty">No encontré las tablas de Herramientas en la base (${esc(HT.err)}). Hay que correr <b>db/herramientas.sql</b> en Supabase.</div>`;
   const E=hEmpresas();
   if(!E.length)return top+`<div class="empty">Todavía no hay datos. Apretá <b>▶ Ejecutar</b> para traerlos de ARCA, o cargá un archivo con <b>Importar corrida</b>.</div>`;
@@ -1359,7 +1363,7 @@ async function hImport(file){if(!file)return;let d;try{d=JSON.parse(await file.t
     toast(`Importado: ${tot.periodos} meses de retenciones, ${tot.retenciones} certificados, ${tot.f931} F.931`);HT.desde='';HT.hasta='';await hLoad(true)}catch(e){fail(e)}finally{busy(0)}}
 
 /* Extensión Ceta · Herramientas ARCA: conexión, ejecución y avance en vivo */
-const EXT_ID='ddabnoggneglnjboehaociibaeeoojon',EXT_VER='1.0.0',EXT_ZIP='herramientas/Ceta-Herramientas-ARCA.zip',MANUAL_PDF='herramientas/Manual-Retenciones-SUSS-F931.pdf';
+const EXT_ID='ddabnoggneglnjboehaociibaeeoojon',EXT_VER='1.0.0',EXT_ZIP='herramientas/Ceta-Herramientas-ARCA.zip';
 let XP=null;const HRUN={job:null,log:[],ver:null};
 const verNum=v=>String(v||'0').split('.').reduce((a,x)=>a*1000+(+x||0),0);
 function extConectar(){return new Promise(ok=>{if(XP)return ok(true);const cr=window.chrome&&window.chrome.runtime;if(!cr||!cr.connect)return ok(false);let p,listo=false;try{p=cr.connect(EXT_ID)}catch(e){return ok(false)}
@@ -1396,7 +1400,7 @@ async function hEjecutar(){if(/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.
   ${E.length?`<label class="hck"><input type="radio" name="hmodo" value="elegir" ${prev.modo!=='todas'?'checked':''}> Elegir</label><div class="hemsel">${E.map(e=>`<label class="hck"><input type="checkbox" class="hce" value="${e.cuit.replace(/\D/g,'')}" ${sel.has(e.cuit.replace(/\D/g,''))?'checked':''}> ${esc(e.nombre)} <span class="mu" style="margin-left:auto;font-size:12px">${e.cuit}</span></label>`).join('')}</div>`:''}
   <div class="mu" style="font-size:12.5px;line-height:1.5;margin-top:12px">Al apretar <b>Ejecutar</b> se abre ARCA en otra pestaña: iniciá sesión con tu clave fiscal. Después el bot entra solo a Libro de Sueldos y a Declaración en línea, recorre todo y lo sube acá. El avance lo ves en esta pantalla; dejá el tablero abierto mientras corre.</div>
   <div class="err" id="herr" style="margin-top:8px"></div>
-  <div class="mf"><button class="btn ghost" style="margin-right:auto" onclick="hManual()">Manual</button><button class="btn" onclick="closeModal()">Cancelar</button><button class="btn pri" onclick="hLanzar()">Ejecutar</button></div>`);hPerPrev()}
+  <div class="mf"><button class="btn ghost" style="margin-right:auto" onclick="hManual()">Cómo se usa</button><button class="btn" onclick="closeModal()">Cancelar</button><button class="btn pri" onclick="hLanzar()">Ejecutar</button></div>`);hPerPrev()}
 async function hLanzar(){const per=$('#hper').value,{claves,err}=hParsePer(per),ret=$('#hret').checked,f931=$('#hf931').checked,modo=(document.querySelector('input[name=hmodo]:checked')||{}).value||'todas';
   const cuits=modo==='elegir'?[...document.querySelectorAll('.hce:checked')].map(c=>c.value):null;const e=$('#herr');
   if(err.length)return e.textContent='No entiendo estos períodos: '+err.join(', ');if(!claves.length)return e.textContent='Indicá los períodos.';if(claves.length>60)return e.textContent='Máximo 60 meses por corrida.';
@@ -1417,18 +1421,17 @@ function hInstalar(){modal(`<h3>Instalar la extensión (una vez por PC · 2 minu
     <li>Apretá <b>Cargar descomprimida</b> y elegí la carpeta del paso 2 (la que tiene adentro el archivo <i>manifest.json</i>).</li>
     <li>Volvé a esta pestaña y apretá <b>Ya la instalé</b>.</li>
   </ol>
-  <div class="mu" style="font-size:12.5px;line-height:1.5">Si Chrome no te deja activar el Modo de desarrollador, la PC tiene una restricción de la empresa: pedile a sistemas que lo habilite o usá otra PC. El detalle está en el <a onclick="hManual()">manual</a>.</div>
-  <div class="mf"><button class="btn ghost" style="margin-right:auto" onclick="hManual()">Manual</button><button class="btn" onclick="closeModal()">Cerrar</button><button class="btn pri" onclick="hYaInstale()">Ya la instalé</button></div>`)}
+  <div class="mu" style="font-size:12.5px;line-height:1.5">Si Chrome no te deja activar el Modo de desarrollador, la PC tiene una restricción de la empresa: pedile a sistemas que lo habilite o usá otra PC. </div>
+  <div class="mf"><button class="btn" style="margin-right:auto" onclick="closeModal()">Cerrar</button><button class="btn pri" onclick="hYaInstale()">Ya la instalé</button></div>`)}
 async function hYaInstale(){busy(1);const ok=await extConectar();busy(0);if(ok){toast('Extensión detectada · versión '+HRUN.ver);closeModal();hEjecutar()}else toast('Todavía no la detecto: recargá esta página (F5) y probá de nuevo')}
-function hManual(){modal(`<h3>Manual · Retenciones SUSS y F.931</h3><div style="font-size:13.5px;line-height:1.6">
-  <b>Qué hace.</b> Lee de ARCA, para las empresas y meses que elijas: las <b>retenciones de seguridad social con su detalle</b> (Libro de Sueldos Digital) y el <b>F.931 por concepto</b> con la sección de retenciones y la cantidad de rectificativas (Declaración en línea). Controla cada mes y lo guarda en el historial de este tablero.<br>
-  <b>Requisitos.</b> Una PC con Chrome y la extensión instalada (una vez por PC, ver <a onclick="hInstalar()">Instalar</a>). Tu clave fiscal con las empresas delegadas. Desde el celular se consulta el historial y el Excel, pero no se ejecuta.<br>
-  <b>Ejecutar.</b> Herramientas › Retenciones SUSS y F.931 › <b>Ejecutar</b>. Elegí períodos (ej. <i>07/2025 a 11/2026</i>), qué leer y las empresas. Se abre ARCA: iniciá sesión. El bot entra solo a Libro de Sueldos y a Declaración en línea; no toques esas pestañas mientras corre. El avance se ve en el tablero y cada empresa que termina se guarda.<br>
-  <b>Si ARCA corta la sesión.</b> El tablero lo avisa. Volvé a apretar Ejecutar: lo que ya se subió queda guardado y lo que se vuelve a leer se actualiza.<br>
-  <b>Si pide ayuda.</b> Si no encuentra Libro de Sueldos o Declaración en línea en el portal, te pide que lo abras vos desde el portal y sigue solo.<br>
-  <b>Historial e informe.</b> Elegí rango de meses y empresas. La matriz muestra retenciones por mes; el punto verde indica F.931 leído y <b>R1</b>, rectificativas. Clic en una celda: certificados, conceptos del F.931 y presentaciones. <b>Excel del rango</b> baja el informe completo.<br>
-  <b>Controles.</b> Avisa si el detalle de certificados no suma el total de ARCA, o si las retenciones de Libro de Sueldos no coinciden con el F.931 del mes.</div>
-  <div class="mf"><a class="btn" style="margin-right:auto" href="${MANUAL_PDF}" download>⤓ Manual en PDF</a><button class="btn pri" onclick="closeModal()">Cerrar</button></div>`)}
+const H_GUIA=`<ol class="hguia">
+  <li><b>▶ Ejecutar</b> y elegí los meses y las empresas.</li>
+  <li>Se abre ARCA: <b>poné tu clave</b>. El resto es automático; el avance lo ves acá. No cierres las pestañas de ARCA mientras corre.</li>
+  <li>Al terminar, elegí el rango y bajá el <b>Excel del rango</b>. Clic en una celda para ver el detalle del mes.</li></ol>
+  <div class="hgtips"><span><b>Primera vez en esta PC:</b> el tablero te pide instalar la extensión y te guía (2 min).</span><span><b>ARCA cortó la sesión:</b> apretá Ejecutar de nuevo; lo ya leído queda guardado.</span><span><b>Celular:</b> sirve para consultar y bajar el Excel; para ejecutar usá una PC con Chrome.</span></div>`;
+function hManual(){modal(`<h3>Cómo se usa</h3>${H_GUIA}<div class="mf"><button class="btn pri" onclick="closeModal()">Entendido</button></div>`)}
+function hGuiaTog(){try{localStorage.setItem('hguia_oculta',localStorage.getItem('hguia_oculta')?'':'1')}catch(e){}render()}
+function hGuiaHtml(){let oc=false;try{oc=!!localStorage.getItem('hguia_oculta')}catch(e){}return oc?'':`<div class="hguiab"><div class="hgh"><b>Cómo se usa</b><a class="mu" onclick="hGuiaTog()">Ocultar</a></div>${H_GUIA}</div>`}
 
 /* Excel del rango (o de una empresa-mes) */
 let XLSXP=null;function hXlsx(){if(window.XLSX)return Promise.resolve();if(!XLSXP)XLSXP=new Promise((ok,ko)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js';s.onload=ok;s.onerror=()=>ko(new Error('No pude cargar el generador de Excel'));document.head.appendChild(s)});return XLSXP}
