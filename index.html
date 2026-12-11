@@ -1363,7 +1363,7 @@ async function hImport(file){if(!file)return;let d;try{d=JSON.parse(await file.t
     toast(`Importado: ${tot.periodos} meses de retenciones, ${tot.retenciones} certificados, ${tot.f931} F.931`);HT.desde='';HT.hasta='';await hLoad(true)}catch(e){fail(e)}finally{busy(0)}}
 
 /* Extensión Ceta · Herramientas ARCA: conexión, ejecución y avance en vivo */
-const EXT_ID='ddabnoggneglnjboehaociibaeeoojon',EXT_VER='1.0.0',EXT_ZIP='herramientas/Ceta-Herramientas-ARCA.zip';
+const EXT_ID='ddabnoggneglnjboehaociibaeeoojon',EXT_VER='1.0.1',EXT_ZIP='herramientas/Ceta-Herramientas-ARCA.zip';
 let XP=null;const HRUN={job:null,log:[],ver:null};
 const verNum=v=>String(v||'0').split('.').reduce((a,x)=>a*1000+(+x||0),0);
 function extConectar(){return new Promise(ok=>{if(XP)return ok(true);const cr=window.chrome&&window.chrome.runtime;if(!cr||!cr.connect)return ok(false);let p,listo=false;try{p=cr.connect(EXT_ID)}catch(e){return ok(false)}
